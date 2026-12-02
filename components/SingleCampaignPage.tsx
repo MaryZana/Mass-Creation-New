@@ -494,7 +494,7 @@ interface SingleCampaignPageProps {
   onBack: () => void;
   onNavigateToMassCreation: (items: CampaignProductRow[]) => void;
   /** Урезанный доступ «Исследования» */
-  researchAccess?: 'bonuses' | null;
+  researchAccess?: 'multicard' | null;
 }
 
 // Шапка приложения вынесена в общий компонент `AppHeader`.
@@ -987,7 +987,7 @@ export const SingleCampaignPage: React.FC<SingleCampaignPageProps> = ({
   onNavigateToMassCreation,
   researchAccess = null,
 }) => {
-  const isBonusesResearchAccess = researchAccess === 'bonuses';
+  const isMulticardResearchAccess = researchAccess === 'multicard';
   const {
     profileId,
     showReferralInviteCreationBanner,
@@ -1499,7 +1499,7 @@ export const SingleCampaignPage: React.FC<SingleCampaignPageProps> = ({
     <div className="min-h-screen bg-[#F7F7FA] font-sans text-gray-900" style={{ background: '#F7F7FA' }}>
       <AppHeader
         onNavigate={onBack}
-        researchAccess={isBonusesResearchAccess ? 'bonuses' : null}
+        researchAccess={isMulticardResearchAccess ? 'multicard' : null}
       />
       
       <main className="flex flex-col items-center gap-6 px-6 py-8 pb-24">
@@ -2383,12 +2383,12 @@ export const SingleCampaignPage: React.FC<SingleCampaignPageProps> = ({
                 type="button"
                 onClick={() => {
                   setIsMultiCategoryWarningOpen(false);
-                  if (isBonusesResearchAccess) return;
+                  if (isMulticardResearchAccess) return;
                   onNavigateToMassCreation(products);
                 }}
                 className="rounded-xl bg-[#2E3038] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#23252c]"
               >
-                {isBonusesResearchAccess ? 'Понятно' : 'Добавить товар'}
+                {isMulticardResearchAccess ? 'Понятно' : 'Добавить товар'}
               </button>
             </div>
           </div>

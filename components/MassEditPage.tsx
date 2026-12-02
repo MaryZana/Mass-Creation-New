@@ -1,10 +1,12 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Checkbox } from 'antd';
 import { MOCK_CHANGES, CampaignChange, Product } from './ReviewEditsModal';
-import { Edit2, Trash2, Bell, HelpCircle, Wallet, ChevronDown, RefreshCw, Download, X, Search, Clock, SingleAccountIcon, Settings, Info, AlertTriangle } from './Icons';
+import { Edit2, Trash2, Bell, HelpCircle, Wallet, ChevronDown, RefreshCw, Download, X, Clock, SingleAccountIcon, Settings, Info, AlertTriangle } from './Icons';
 import { AppHeader, readUnifiedAccountRub } from './AppHeader';
 import { useProfile } from './ProfileContext';
 import { FINANCE_BALANCE_DEMO_EVENT } from '../utils/financeBalanceDemo';
+import { matchesAnyMassSearchToken, parseMassSearchTokens } from '../utils/massSearch';
+import { MassSearchField, SearchFoundCount, SearchResultsEmpty } from './MassSearchField';
 
 const PAGE_SIZE = 50;
 const TOTAL_PROMO_BONUS = 226660517;
@@ -338,7 +340,14 @@ export const MassEditPage: React.FC<MassEditPageProps> = ({ onNavigateToList, on
   const [flowStep, setFlowStep] = useState<'editing' | 'confirm'>('editing');
   const [currentPage, setCurrentPage] = useState(1);
   const [activeTab, setActiveTab] = useState<'base' | 'bids' | 'clusters'>('base');
+  const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [massSearchMode, setMassSearchMode] = useState(false);
+  const [massSearchAllowNames, setMassSearchAllowNames] = useState(false);
+  const handleMassSearchModeChange = (enabled: boolean, options?: { allowNames?: boolean }) => {
+    setMassSearchMode(enabled);
+    setMassSearchAllowNames(Boolean(enabled && options?.allowNames));
+  };
   const [isBulkActionModalOpen, setIsBulkActionModalOpen] = useState(false);
   const [currentBulkAction, setCurrentBulkAction] = useState<BulkActionType>(null);
   const [lastDeleted, setLastDeleted] = useState<{ campaignId: number; productId: number; campaignName: string; productName: string; product: Product; productIndex: number } | null>(null);
@@ -402,17 +411,26 @@ export const MassEditPage: React.FC<MassEditPageProps> = ({ onNavigateToList, on
     );
   };
 
-  // Filter campaigns by search query
+  // Filter campaigns by search query (по всему списку, до пагинации)
   const filteredCampaigns = useMemo(() => {
     if (!searchQuery.trim()) return campaigns;
+    if (massSearchMode) {
+      const tokens = parseMassSearchTokens(searchQuery);
+      if (tokens.length === 0) return campaigns;
+      return campaigns.filter((campaign) =>
+        matchesAnyMassSearchToken(
+          [campaign.id, ...campaign.products.map((product) => product.id)],
+          tokens,
+          { allowNames: massSearchAllowNames },
+        ),
+      );
+    }
     const query = searchQuery.toLowerCase().trim();
-    return campaigns.filter(campaign => {
-      // Search by campaign ID
+    return campaigns.filter((campaign) => {
       if (String(campaign.id).includes(query)) return true;
-      // Search by product ID (артикул товара)
-      return campaign.products.some(product => String(product.id).includes(query));
+      return campaign.products.some((product) => String(product.id).includes(query));
     });
-  }, [campaigns, searchQuery]);
+  }, [campaigns, searchQuery, massSearchMode, massSearchAllowNames]);
 
   // Find campaigns with changed bids (для информера про минимальные ставки)
   const campaignsWithChangedBids = useMemo(() => {
@@ -824,33 +842,26 @@ export const MassEditPage: React.FC<MassEditPageProps> = ({ onNavigateToList, on
 
           {/* Search bar */}
           <div className="mb-4 sticky top-[161px] z-20 bg-white pb-4">
-            <div className="relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <input 
-                type="text" 
-                placeholder="Поиск по ID кампании или артикулу товара"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full pl-11 pr-4 py-2.5 bg-white border border-gray-200 rounded-lg focus:ring-1 focus:ring-purple-500 focus:border-purple-500 outline-none transition"
-              />
-              {searchQuery && (
-                <button 
-                  onClick={() => {
-                    setSearchQuery('');
-                    setCurrentPage(1);
-                  }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </div>
+            <MassSearchField
+              value={searchInput}
+              onChange={setSearchInput}
+              onApply={(value) => {
+                setSearchQuery(value);
+                setCurrentPage(1);
+              }}
+              massMode={massSearchMode}
+              onMassModeChange={handleMassSearchModeChange}
+              placeholder="Поиск по ID кампании или артикулу товара"
+              massPlaceholder="Введите ID или название через точку с запятой"
+            />
+            {searchQuery.trim() ? (
+              <div className="mt-2">
+                <SearchFoundCount count={filteredCampaigns.length} kind="campaigns" />
+              </div>
+            ) : null}
           </div>
 
-          <div className="bg-white rounded-lg overflow-x-auto relative">
+          <div className="relative overflow-x-auto rounded-lg bg-white [container-type:inline-size]">
             {activeTab === 'base' && (() => {
               const campaignIndexMap = new Map<number, number>();
               let campaignCounter = 0;
@@ -913,6 +924,13 @@ export const MassEditPage: React.FC<MassEditPageProps> = ({ onNavigateToList, on
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
+                    {currentPaginatedRows.length === 0 && searchQuery.trim() ? (
+                      <tr>
+                        <td colSpan={11} className="p-0">
+                          <SearchResultsEmpty massMode={massSearchMode} kind="ids" />
+                        </td>
+                      </tr>
+                    ) : null}
                     {currentPaginatedRows.map(({ campaign, product, rowKey }) => {
                       const isFirstProduct = campaign.products[0].id === product.id;
                       const isSelected = selectedCampaignIds.includes(campaign.id);
@@ -1101,6 +1119,13 @@ export const MassEditPage: React.FC<MassEditPageProps> = ({ onNavigateToList, on
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
+                    {currentPaginatedRows.length === 0 && searchQuery.trim() ? (
+                      <tr>
+                        <td colSpan={7} className="p-0">
+                          <SearchResultsEmpty massMode={massSearchMode} kind="ids" />
+                        </td>
+                      </tr>
+                    ) : null}
                     {currentPaginatedRows.map(({ campaign, product, rowKey }: any) => {
                       const isSelected = selectedCampaignIds.includes(campaign.id);
                       const campaignIndex = campaignIndexMap.get(campaign.id) ?? 0;
@@ -1338,6 +1363,13 @@ export const MassEditPage: React.FC<MassEditPageProps> = ({ onNavigateToList, on
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
+                    {currentPaginatedRows.length === 0 && searchQuery.trim() ? (
+                      <tr>
+                        <td colSpan={8} className="p-0">
+                          <SearchResultsEmpty massMode={massSearchMode} kind="ids" />
+                        </td>
+                      </tr>
+                    ) : null}
                     {currentPaginatedRows.map(({ campaign, product, cluster, rowKey }: any, index: number) => {
                       const isSelected = selectedCampaignIds.includes(campaign.id);
                       const campaignIndex = campaignIndexMap.get(campaign.id) ?? 0;

@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Search, X } from './Icons';
+import { ChevronDown, Search, X } from './Icons';
 import { useFinanceLocale } from './FinanceLocaleContext';
 import { formatFinanceMoney, formatFinanceNumber, tFinance } from './financeI18n';
 
@@ -26,7 +25,6 @@ export type ContractStatus = 'active' | 'low' | 'expired';
 /** Минимальный остаток, с которым можно запустить кампанию */
 export const CONTRACT_MIN_LAUNCH_RUB = 1_000;
 /** Красная подпись «ещё N дн.» — только за неделю до конца */
-const CONTRACT_URGENT_DAYS = 7;
 /** Сколько контрактов в группе видно до «Показать все» */
 const CONTRACTS_PREVIEW_COUNT = 5;
 /** С какого количества контрактов показываем поиск */
@@ -69,8 +67,9 @@ const addDays = (date: Date, days: number) => {
 /** Дополнительные контракты, чтобы проверить длинный список */
 const GENERATED_CONTRACTS: FinanceContract[] = Array.from({ length: 26 }, (_, i) => {
   const signed = addDays(new Date(2025, 0, 10), i * 23);
-  const channel: ContractChannel = i % 4 === 3 ? 'media' : 'promotion';
-  const expires = addDays(signed, channel === 'media' ? 200 : 380);
+  // ~половина медиа — список заметно меняется при фильтре канала
+  const channel: ContractChannel = i % 2 === 1 ? 'media' : 'promotion';
+  const expires = addDays(signed, channel === 'media' ? 420 : 380);
   const expired = expires.getTime() < Date.now();
   return {
     id: 1_400_000 + i * 1_373,
@@ -79,7 +78,7 @@ const GENERATED_CONTRACTS: FinanceContract[] = Array.from({ length: 26 }, (_, i)
     ...(channel === 'media' ? { mediaBilling: MEDIA_BILLINGS[i % 3] } : {}),
     signedAt: fmtRuDate(signed),
     startsAt: fmtRuDate(addDays(signed, 14)),
-    counterparty: 'Рога и копыта',
+    counterparty: channel === 'media' ? 'Медиа Партнёр' : 'Рога и копыта',
     expiresAt: fmtRuDate(expires),
     balanceRub: expired
       ? 120 + ((i * 337) % 2_400)
@@ -101,10 +100,10 @@ export const DEMO_CONTRACTS: FinanceContract[] = [
   { id: 1_132_905, kind: 'ДС', channel: 'promotion', signedAt: '27.11.2025', startsAt: '01.12.2025', counterparty: 'Рога и копыта', expiresAt: '27.11.2026', balanceRub: 870 },
   { id: 1_160_214, kind: 'ТП', channel: 'promotion', signedAt: '05.01.2026', startsAt: '15.01.2026', counterparty: 'Рога и копыта', expiresAt: '31.12.2026', balanceRub: 310 },
   { id: 1_284_401, kind: 'КН', channel: 'promotion', signedAt: '02.07.2026', startsAt: '15.07.2026', counterparty: 'Рога и копыта', expiresAt: '02.07.2027', balanceRub: 950 },
-  { id: 1_290_553, kind: 'ТП', channel: 'media', mediaBilling: 'impressions', signedAt: '14.07.2026', startsAt: '01.08.2026', counterparty: 'Рога и копыта', expiresAt: '31.12.2026', balanceRub: 150_000 },
-  { id: 1_318_820, kind: 'КН', channel: 'media', mediaBilling: 'days', signedAt: '25.09.2026', startsAt: '01.10.2026', counterparty: 'Рога и копыта', expiresAt: '25.03.2027', balanceRub: 60_000 },
-  { id: 1_201_117, kind: 'ДС', channel: 'media', mediaBilling: 'pushes', signedAt: '10.02.2026', startsAt: '01.03.2026', counterparty: 'Рога и копыта', expiresAt: '10.08.2026', balanceRub: 18_900 },
-  { id: 1_140_023, kind: 'ТП', channel: 'media', mediaBilling: 'impressions', signedAt: '01.12.2025', startsAt: '15.12.2025', counterparty: 'Рога и копыта', expiresAt: '01.06.2026', balanceRub: 420 },
+  { id: 1_290_553, kind: 'ТП', channel: 'media', mediaBilling: 'impressions', signedAt: '14.07.2026', startsAt: '01.08.2026', counterparty: 'Медиа Партнёр', expiresAt: '31.12.2026', balanceRub: 150_000 },
+  { id: 1_318_820, kind: 'КН', channel: 'media', mediaBilling: 'days', signedAt: '25.09.2026', startsAt: '01.10.2026', counterparty: 'Медиа Партнёр', expiresAt: '25.03.2027', balanceRub: 60_000 },
+  { id: 1_201_117, kind: 'ДС', channel: 'media', mediaBilling: 'pushes', signedAt: '10.02.2026', startsAt: '01.03.2026', counterparty: 'Медиа Партнёр', expiresAt: '10.08.2026', balanceRub: 18_900 },
+  { id: 1_140_023, kind: 'ТП', channel: 'media', mediaBilling: 'impressions', signedAt: '01.12.2025', startsAt: '15.12.2025', counterparty: 'Медиа Партнёр', expiresAt: '01.06.2026', balanceRub: 420 },
   ...GENERATED_CONTRACTS,
 ];
 
@@ -145,6 +144,12 @@ export const ACTIVE_CONTRACTS = DEMO_CONTRACTS.filter((c) => contractStatus(c) !
 
 const shortDate = (value: string) => value.replace(/\.(\d{2})(\d{2})$/, '.$2');
 
+const CONTRACT_KIND_TONE: Record<ContractKind, string> = {
+  ТП: 'bg-[#F3E8FF] text-[#9A41FE]',
+  КН: 'bg-[#E8F8EE] text-[#1B9E4B]',
+  ДС: 'bg-[#E8F1FF] text-[#007AFF]',
+};
+
 export function ContractKindTile({
   contract,
   size = 'md',
@@ -152,8 +157,7 @@ export function ContractKindTile({
   contract: Pick<FinanceContract, 'kind' | 'channel'>;
   size?: 'sm' | 'md';
 }) {
-  const tone =
-    contract.channel === 'media' ? 'bg-[#F3E8FF] text-[#9A41FE]' : 'bg-[#E8F1FF] text-[#007AFF]';
+  const tone = CONTRACT_KIND_TONE[contract.kind];
   const dims = size === 'sm' ? 'h-6 w-6 rounded-full text-[9px]' : 'h-9 w-9 rounded-xl text-[11px]';
   return (
     <span className={`inline-flex shrink-0 items-center justify-center font-bold ${dims} ${tone}`} aria-hidden>
@@ -162,23 +166,14 @@ export function ContractKindTile({
   );
 }
 
-type ChannelFilter = 'all' | ContractChannel;
-
-const ContractRow: React.FC<{ contract: FinanceContract; onExtend?: () => void }> = ({ contract, onExtend }) => {
+const ContractRow: React.FC<{ contract: FinanceContract }> = ({ contract }) => {
   const status = contractStatus(contract);
-  const days = contractDaysLeft(contract);
   const activeLike = status !== 'expired';
-  const expiringSoon = activeLike && days <= CONTRACT_URGENT_DAYS;
-  const extendable = status === 'expired' && contract.channel === 'promotion';
 
   const reason =
-    status === 'expired'
-      ? contract.channel === 'media'
-        ? `Истёк ${shortDate(contract.expiresAt)} · медиа не продлевается`
-        : `Истёк ${shortDate(contract.expiresAt)}`
-      : status === 'low'
-        ? `Меньше ${fmtRub(CONTRACT_MIN_LAUNCH_RUB)} ₽ — не хватит на запуск`
-        : null;
+    status === 'low'
+      ? `Меньше ${fmtRub(CONTRACT_MIN_LAUNCH_RUB)} ₽ — не хватит на запуск`
+      : null;
 
   const fullName = contractFullName(contract);
   return (
@@ -206,27 +201,11 @@ const ContractRow: React.FC<{ contract: FinanceContract; onExtend?: () => void }
         >
           {formatFinanceMoney(contract.balanceRub)}
         </p>
-        {extendable ? (
-          <button
-            type="button"
-            onClick={onExtend}
-            className="mt-0.5 text-xs font-medium text-[#9A41FE] transition-colors hover:text-[#8a38e8]"
-          >
-            Можно продлить
-          </button>
-        ) : (
-          <p
-            className={`mb-0 mt-0.5 text-xs leading-tight ${
-              expiringSoon ? 'font-medium text-[#E5484D]' : 'text-gray-500'
-            }`}
-          >
-            {expiringSoon
-              ? `+${days}d`
-              : status === 'expired'
-                ? tFinance('inactive')
-                : shortDate(contract.expiresAt)}
-          </p>
-        )}
+        <p className="mb-0 mt-0.5 text-xs leading-tight text-gray-500">
+          {status === 'expired'
+            ? `Истёк ${shortDate(contract.expiresAt)}`
+            : `до ${shortDate(contract.expiresAt)}`}
+        </p>
       </div>
     </div>
   );
@@ -237,13 +216,11 @@ function ContractsList({
   contracts,
   expanded,
   onToggle,
-  onExtend,
   scrollable = false,
 }: {
   contracts: FinanceContract[];
   expanded: boolean;
   onToggle: () => void;
-  onExtend?: (contract: FinanceContract) => void;
   scrollable?: boolean;
 }) {
   const { t } = useFinanceLocale();
@@ -253,7 +230,7 @@ function ContractsList({
     <>
       <div className="divide-y divide-gray-100">
         {visible.map((c) => (
-          <ContractRow key={c.id} contract={c} onExtend={onExtend ? () => onExtend(c) : undefined} />
+          <ContractRow key={c.id} contract={c} />
         ))}
       </div>
       {!scrollable && contracts.length > CONTRACTS_PREVIEW_COUNT ? (
@@ -274,236 +251,49 @@ type StatusTab = 'active' | 'expired';
 
 const sumRub = (list: FinanceContract[]) => list.reduce((acc, c) => acc + c.balanceRub, 0);
 
-function useDismissable<T extends HTMLElement>() {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<T>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDoc = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', onDoc);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDoc);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-  return { open, setOpen, ref };
-}
-
-type SelectOption<T extends string> = { value: T; label: string; hint?: string };
-
-function MiniSelect<T extends string>({
-  value,
-  options,
-  onChange,
-  ariaLabel,
-  presentation = 'menu',
-  sheetContainer = null,
-}: {
-  value: T;
-  options: SelectOption<T>[];
-  onChange: (next: T) => void;
-  ariaLabel: string;
-  presentation?: 'menu' | 'sheet';
-  sheetContainer?: HTMLElement | null;
-}) {
-  const useSheet = presentation === 'sheet';
-  const menu = useDismissable<HTMLDivElement>();
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const open = useSheet ? sheetOpen : menu.open;
-  const setOpen = useSheet ? setSheetOpen : menu.setOpen;
-  const ref = menu.ref;
-  const selected = options.find((o) => o.value === value) ?? options[0];
-
-  const pick = (next: T) => {
-    onChange(next);
-    setOpen(false);
-  };
-
-  const optionsList = (sheet: boolean) =>
-    options.map((opt, index) => {
-      const active = opt.value === value;
-      return (
-        <button
-          key={opt.value}
-          type="button"
-          role="option"
-          aria-selected={active}
-          onClick={() => pick(opt.value)}
-          className={
-            sheet
-              ? `flex w-full items-center gap-3 px-4 py-3.5 text-left text-[15px] transition-colors active:bg-[#F2F2F7] ${
-                  index > 0 ? 'border-t border-gray-100' : ''
-                } ${active ? 'font-semibold text-gray-900' : 'font-medium text-gray-900'}`
-              : 'flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-[12px] text-gray-900 hover:bg-[#F6F6F8]'
-          }
-        >
-          {sheet ? (
-            <>
-              <span className="min-w-0 flex-1">
-                <span className="block leading-snug">{opt.label}</span>
-                {opt.hint ? (
-                  <span className="mt-0.5 block text-[13px] tabular-nums text-gray-400">{opt.hint}</span>
-                ) : null}
-              </span>
-              {active ? <Check className="h-5 w-5 shrink-0 text-[#9A41FE]" aria-hidden /> : null}
-            </>
-          ) : (
-            <>
-              <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center">
-                {active ? <Check className="h-3.5 w-3.5 text-gray-900" /> : null}
-              </span>
-              <span className="min-w-0 flex-1 truncate">{opt.label}</span>
-              {opt.hint ? (
-                <span className="shrink-0 text-[11px] tabular-nums text-gray-400">{opt.hint}</span>
-              ) : null}
-            </>
-          )}
-        </button>
-      );
-    });
-
-  return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        aria-label={ariaLabel}
-        aria-haspopup={useSheet ? 'dialog' : 'listbox'}
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className={`inline-flex h-6 items-center gap-0.5 rounded-md px-1.5 text-[11px] font-medium leading-none transition-colors ${
-          open ? 'bg-[#E9E9EE] text-gray-900' : 'bg-[#F2F2F7] text-gray-800 hover:bg-[#E9E9EE]'
-        }`}
-      >
-        <span className="truncate">{selected?.label}</span>
-        <ChevronDown
-          className={`h-3 w-3 shrink-0 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`}
-        />
-      </button>
-      {useSheet && open
-        ? createPortal(
-            <div
-              className={`${sheetContainer ? 'absolute' : 'fixed'} inset-0 z-[160] flex flex-col justify-end`}
-            >
-              <button
-                type="button"
-                aria-label="Закрыть"
-                onClick={() => setOpen(false)}
-                className="absolute inset-0 bg-black/40"
-              />
-              <div
-                role="dialog"
-                aria-label={ariaLabel}
-                className="relative flex max-h-[70%] flex-col rounded-t-[28px] bg-[#F6F6F8] shadow-[0_-8px_32px_rgba(0,0,0,0.18)]"
-              >
-                <div className="flex justify-center pt-2">
-                  <span className="h-1 w-9 rounded-full bg-gray-300" aria-hidden />
-                </div>
-                <div className="flex items-center justify-between px-4 pb-2 pt-2">
-                  <h2 className="mb-0 text-[17px] font-semibold text-gray-900">{ariaLabel}</h2>
-                  <button
-                    type="button"
-                    onClick={() => setOpen(false)}
-                    aria-label="Закрыть"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#E9E9EE] text-gray-600"
-                  >
-                    <X className="h-4 w-4" aria-hidden />
-                  </button>
-                </div>
-                <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-                  <div className="overflow-hidden rounded-2xl bg-white" role="listbox" aria-label={ariaLabel}>
-                    {optionsList(true)}
-                  </div>
-                </div>
-              </div>
-            </div>,
-            sheetContainer ?? document.body,
-          )
-        : null}
-      {!useSheet && open ? (
-        <div
-          role="listbox"
-          className="absolute left-0 top-full z-30 mt-1 min-w-[180px] rounded-lg bg-white p-0.5 shadow-lg ring-1 ring-black/5"
-        >
-          {optionsList(false)}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 /** Раньше заключённые — выше */
 const listSort = (a: FinanceContract, b: FinanceContract) =>
   parseRuDate(a.signedAt).getTime() - parseRuDate(b.signedAt).getTime();
 
 /**
- * Контракты спецконтрактника: сумма сверху, ниже три селекта
- * (статус / канал / тип).
+ * Контракты спецконтрактника: сумма сверху, ниже тогл активные / истёкшие.
  */
 export function FinanceContractsPanel({
-  onExtend,
   showTitle,
   presentation = 'menu',
   sheetContainer = null,
 }: {
-  onExtend?: (contract: FinanceContract) => void;
   showTitle?: boolean;
   presentation?: 'menu' | 'sheet';
   sheetContainer?: HTMLElement | null;
 }) {
   const { t, locale, formatMoney } = useFinanceLocale();
   void locale;
-  const [channel, setChannel] = useState<ChannelFilter>('all');
-  const [mediaBilling, setMediaBilling] = useState<'all' | MediaBilling>('all');
+  void presentation;
+  void sheetContainer;
   const [statusTab, setStatusTab] = useState<StatusTab>('active');
   const [query, setQuery] = useState('');
   const listRef = useRef<HTMLDivElement>(null);
   const [fadeTop, setFadeTop] = useState(false);
   const [fadeBottom, setFadeBottom] = useState(false);
-  const mediaMode = channel === 'media';
   const statusTabs: { id: StatusTab; label: string }[] = [
     { id: 'active', label: t('active') },
     { id: 'expired', label: t('expired') },
   ];
 
-  const changeChannel = (next: ChannelFilter) => {
-    setChannel(next);
-    setMediaBilling('all');
-  };
-
-  const inChannel = useMemo(
-    () =>
-      DEMO_CONTRACTS.filter((c) => {
-        if (channel !== 'all' && c.channel !== channel) return false;
-        if (
-          mediaMode &&
-          mediaBilling !== 'all' &&
-          (c.mediaBilling == null || c.mediaBilling !== mediaBilling)
-        ) {
-          return false;
-        }
-        return true;
-      }).sort(listSort),
-    [channel, mediaBilling, mediaMode],
-  );
+  const sortedContracts = useMemo(() => [...DEMO_CONTRACTS].sort(listSort), []);
 
   const activeContracts = useMemo(
-    () => inChannel.filter((c) => contractStatus(c) !== 'expired'),
-    [inChannel],
+    () => sortedContracts.filter((c) => contractStatus(c) !== 'expired'),
+    [sortedContracts],
   );
   const expiredContracts = useMemo(
-    () => inChannel.filter((c) => contractStatus(c) === 'expired'),
-    [inChannel],
+    () => sortedContracts.filter((c) => contractStatus(c) === 'expired'),
+    [sortedContracts],
   );
 
   const byGroup = statusTab === 'active' ? activeContracts : expiredContracts;
   const headerRub = sumRub(byGroup);
-
   const q = query.trim().toLowerCase();
   const searching = q.length > 0;
   const list = searching
@@ -511,27 +301,6 @@ export function FinanceContractsPanel({
         (c) => contractFullName(c).toLowerCase().includes(q) || String(c.id).includes(q),
       )
     : byGroup;
-
-  const statusRub: Record<StatusTab, number> = {
-    active: sumRub(activeContracts),
-    expired: sumRub(expiredContracts),
-  };
-
-  const channelOptions: SelectOption<ChannelFilter>[] = [
-    { value: 'all', label: t('allChannels') },
-    { value: 'promotion', label: CONTRACT_CHANNEL_LABEL.promotion },
-    { value: 'media', label: CONTRACT_CHANNEL_LABEL.media },
-  ];
-  const mediaBillingOptions: SelectOption<'all' | MediaBilling>[] = [
-    { value: 'all', label: t('media') },
-    ...MEDIA_BILLINGS.map((id) => ({ value: id, label: MEDIA_BILLING_LABEL[id] })),
-  ];
-  const statusOptions: SelectOption<StatusTab>[] = statusTabs.map(({ id, label }) => ({
-    value: id,
-    label,
-    hint: formatMoney(statusRub[id]),
-  }));
-
   const showSearch = byGroup.length >= CONTRACTS_SEARCH_FROM || searching;
 
   const syncListFades = () => {
@@ -555,44 +324,50 @@ export function FinanceContractsPanel({
     };
   }, [list, byGroup.length]);
 
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    el.scrollTop = 0;
+    syncListFades();
+  }, [statusTab, query]);
+
+  const listKey = `${statusTab}:${q}`;
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-white pb-2 text-sm">
       <div className={`relative z-20 shrink-0 space-y-3 px-4 ${showTitle ? 'pt-1' : 'pt-3'}`}>
         <div className="min-w-0">
           <span className={`block text-sm font-medium text-gray-600 ${showTitle ? 'relative z-20' : ''}`}>
-            {t('contractsSum')}
+            {statusTab === 'active' ? t('contractsSumActive') : t('contractsSumExpired')}
           </span>
           <p className="mb-0 mt-1.5 text-[26px] font-bold leading-none tabular-nums tracking-tight text-gray-900">
             {formatMoney(headerRub)}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <MiniSelect
-            ariaLabel={t('active')}
-            value={statusTab}
-            options={statusOptions}
-            onChange={setStatusTab}
-            presentation={presentation}
-            sheetContainer={sheetContainer}
-          />
-          <MiniSelect
-            ariaLabel={t('channel')}
-            value={channel}
-            options={channelOptions}
-            onChange={changeChannel}
-            presentation={presentation}
-            sheetContainer={sheetContainer}
-          />
-          {mediaMode ? (
-            <MiniSelect
-              ariaLabel={t('media')}
-              value={mediaBilling}
-              options={mediaBillingOptions}
-              onChange={setMediaBilling}
-              presentation={presentation}
-              sheetContainer={sheetContainer}
-            />
-          ) : null}
+        <div
+          className="inline-flex h-7 items-center gap-0.5 rounded-lg bg-[#F2F2F7] p-0.5"
+          role="tablist"
+          aria-label={t('active')}
+        >
+          {statusTabs.map((tab) => {
+            const active = statusTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setStatusTab(tab.id)}
+                className={`h-6 rounded-md px-2.5 text-[11px] font-medium leading-none transition-colors ${
+                  active
+                    ? 'bg-white text-gray-900 shadow-sm'
+                    : 'text-gray-500 hover:text-gray-800'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -632,13 +407,12 @@ export function FinanceContractsPanel({
           ) : null}
 
           {list.length > 0 ? (
-            <div className={showSearch ? 'mt-1' : 'mt-3'}>
+            <div key={listKey} className={showSearch ? 'mt-1' : 'mt-3'}>
               <ContractsList
                 contracts={list}
                 expanded
                 scrollable
                 onToggle={() => undefined}
-                onExtend={onExtend}
               />
             </div>
           ) : (

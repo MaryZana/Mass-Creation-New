@@ -589,6 +589,7 @@ export function CpcSingleProductStrategyCard({
                       anchorRef={searchBidPickerRef}
                       popoverRef={searchBidPickerPopoverRef}
                       selectedPosition={bidChasingPosition}
+                      forecastBidRub={Number.parseFloat(searchBidDraft.replace(',', '.')) || undefined}
                       onSelectPosition={onSearchPositionTierSelect}
                       onClose={() => setIsSearchBidPickerOpen(false)}
                     />

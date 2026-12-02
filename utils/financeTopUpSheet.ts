@@ -12,7 +12,7 @@ function publishTopUpState(open: boolean) {
   );
 }
 
-/** Открыть пополнение счёта в боковой шторке (хедер, финансы и т.д.). */
+/** Открыть страницу пополнения счёта (хедер, финансы и т.д.). */
 export function openFinanceTopUp() {
   window.dispatchEvent(new Event(FINANCE_TOP_UP_OPEN_EVENT));
 }

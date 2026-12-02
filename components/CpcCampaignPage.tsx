@@ -47,6 +47,7 @@ import { DynamicDailyLimitMark } from './DynamicDailyLimitMark';
 import { DailyLimitBidMismatchHint } from './DailyLimitBidMismatchHint';
 import { BudgetRangeConceptBlock, SpendHistoryModal, BUDGET_CLICKS_SERIES } from './BudgetRangeConceptBlock';
 import { BudgetRefillModal } from './BudgetRefillModal';
+import { SearchForecastBlock } from './SearchForecastBlock';
 import { SearchBidPositionPicker } from './SearchBidPositionPicker';
 import { SearchBidForecastField } from './SearchBidForecastField';
 import {
@@ -3671,106 +3672,119 @@ export const CpcCampaignPage: React.FC<CpcCampaignPageProps> = ({
         />
         ) : !showSingleProductLayout && isBudgetConceptDemo ? (
         <div data-testid="budget-concept-unified-card" className="mb-8">
-          <div className="flex w-full flex-col gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/[0.03]">
-            <p className="text-base font-semibold text-gray-900">Бюджет</p>
-            <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-stretch">
-            <button
-              type="button"
-              onClick={() => setIsBudgetRefillModalOpen(true)}
-              className="flex min-h-[124px] w-full flex-col rounded-xl border border-gray-200 p-3 text-left transition-colors hover:bg-[#F5F5F7] sm:w-[260px]"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <span className="text-sm text-gray-500">Остаток</span>
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#9A41FE] text-white">
-                  <Plus className="h-4 w-4" aria-hidden />
-                </span>
-              </div>
-              <p className="mt-auto pt-6 text-[22px] font-semibold leading-none tabular-nums text-gray-900">
-                <span className="tooltip">
-                  {formatCurrency(campaignBudget)}
-                  <span className="tooltip-text !bottom-auto !left-0 !top-full !mt-2 !flex !w-[15.5rem] !max-w-[15.5rem] !translate-x-0 !flex-col !gap-1.5 !whitespace-normal !px-3 !py-2.5 !text-left !font-normal !leading-snug">
-                    {(
-                      [
-                        ['Счёт', budgetRemainderSources(campaignBudget).account],
-                        ['Промобонусы', budgetRemainderSources(campaignBudget).bonus],
-                        ['Баланс', budgetRemainderSources(campaignBudget).buffer],
-                      ] as const
-                    ).map(([label, amount]) => (
-                      <span key={label} className="flex items-baseline justify-between gap-3">
-                        <span className="text-white/80">{label}</span>
-                        <span className="tabular-nums">{formatCurrency(amount)}</span>
-                      </span>
-                    ))}
+          <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+            <div className="flex w-full flex-col gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/[0.03]">
+              <p className="text-base font-semibold text-gray-900">Бюджет</p>
+              <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-stretch">
+              <button
+                type="button"
+                onClick={() => setIsBudgetRefillModalOpen(true)}
+                className="flex min-h-[124px] w-full flex-col rounded-xl border border-gray-200 p-3 text-left transition-colors hover:bg-[#F5F5F7] sm:w-[260px]"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <span className="text-sm text-gray-500">Остаток</span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#9A41FE] text-white">
+                    <Plus className="h-4 w-4" aria-hidden />
                   </span>
-                </span>
-              </p>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setWasAutoRefillToggledOn(!isAutoRefillEnabled);
-                setIsAutoRefillModalOpen(true);
-              }}
-              className="flex min-h-[124px] w-full flex-col rounded-xl border border-gray-200 p-3 text-left transition-colors hover:bg-[#F5F5F7] sm:w-[260px]"
-            >
-              <span className="text-sm text-gray-500">Автопополнение</span>
-              {isAutoRefillEnabled ? (
-                <p className="mt-auto pt-4 text-sm leading-snug text-gray-900">
-                  {autoRefillMode === 'dailyLimit' ? (
-                    <>Пополняем бюджет автоматически, если он меньше нужного дневного лимита</>
-                  ) : (
-                    <>
-                      Если бюджет меньше {formatForDisplay(1000)} ₽, пополнять на{' '}
-                      {formatForDisplay(3000)} ₽ не чаще 1 раза в день
-                    </>
-                  )}
-                </p>
-              ) : (
-                <span className="mt-auto w-fit rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-900">
-                  Настроить
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsAdvancedDailyLimitModalOpen(true)}
-              className="flex min-h-[124px] w-full flex-col rounded-xl border border-gray-200 p-3 text-left transition-colors hover:bg-[#F5F5F7] sm:w-[260px]"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <span className="text-sm text-gray-500">Дневной лимит</span>
-                {isDailyLimitEnabled && dailyLimitSpendSummary ? (
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-700">
-                    <Edit2 className="h-4 w-4" aria-hidden />
-                  </span>
-                ) : null}
-              </div>
-              {isDailyLimitEnabled && dailyLimitSpendSummary ? (
-                <div className="mt-auto pt-4">
-                  <p className="text-sm leading-snug tabular-nums">
-                    <span className="font-semibold text-gray-900">
-                      {formatForDisplay(dailyLimitSpendSummary.spent)} ₽
-                    </span>
-                    <span className="text-gray-500">
-                      {' '}
-                      из {formatForDisplay(dailyLimitSpendSummary.total)} ₽
-                    </span>
-                  </p>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-gray-200">
-                    <div
-                      className="h-full rounded-full bg-[#9A41FE] transition-[width] duration-300"
-                      style={{ width: `${dailyLimitSpendSummary.progress}%` }}
-                    />
-                  </div>
                 </div>
-              ) : (
-                <span className="mt-auto w-fit rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-900">
-                  Настроить
-                </span>
-              )}
-            </button>
-          </div>
+                <p className="mt-auto pt-6 text-[22px] font-semibold leading-none tabular-nums text-gray-900">
+                  <span className="tooltip">
+                    {formatCurrency(campaignBudget)}
+                    <span className="tooltip-text !bottom-auto !left-0 !top-full !mt-2 !flex !w-[15.5rem] !max-w-[15.5rem] !translate-x-0 !flex-col !gap-1.5 !whitespace-normal !px-3 !py-2.5 !text-left !font-normal !leading-snug">
+                      {(
+                        [
+                          ['Счёт', budgetRemainderSources(campaignBudget).account],
+                          ['Промобонусы', budgetRemainderSources(campaignBudget).bonus],
+                          ['Баланс', budgetRemainderSources(campaignBudget).buffer],
+                        ] as const
+                      ).map(([label, amount]) => (
+                        <span key={label} className="flex items-baseline justify-between gap-3">
+                          <span className="text-white/80">{label}</span>
+                          <span className="tabular-nums">{formatCurrency(amount)}</span>
+                        </span>
+                      ))}
+                    </span>
+                  </span>
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setWasAutoRefillToggledOn(!isAutoRefillEnabled);
+                  setIsAutoRefillModalOpen(true);
+                }}
+                className="flex min-h-[124px] w-full flex-col rounded-xl border border-gray-200 p-3 text-left transition-colors hover:bg-[#F5F5F7] sm:w-[260px]"
+              >
+                <span className="text-sm text-gray-500">Автопополнение</span>
+                {isAutoRefillEnabled ? (
+                  <p className="mt-auto pt-4 text-sm leading-snug text-gray-900">
+                    {autoRefillMode === 'dailyLimit' ? (
+                      <>Пополняем бюджет автоматически, если он меньше нужного дневного лимита</>
+                    ) : (
+                      <>
+                        Если бюджет меньше {formatForDisplay(1000)} ₽, пополнять на{' '}
+                        {formatForDisplay(3000)} ₽ не чаще 1 раза в день
+                      </>
+                    )}
+                  </p>
+                ) : (
+                  <span className="mt-auto w-fit rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-900">
+                    Настроить
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsAdvancedDailyLimitModalOpen(true)}
+                className="flex min-h-[124px] w-full flex-col rounded-xl border border-gray-200 p-3 text-left transition-colors hover:bg-[#F5F5F7] sm:w-[260px]"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <span className="text-sm text-gray-500">Дневной лимит</span>
+                  {isDailyLimitEnabled && dailyLimitSpendSummary ? (
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-700">
+                      <Edit2 className="h-4 w-4" aria-hidden />
+                    </span>
+                  ) : null}
+                </div>
+                {isDailyLimitEnabled && dailyLimitSpendSummary ? (
+                  <div className="mt-auto pt-4">
+                    <p className="text-sm leading-snug tabular-nums">
+                      <span className="font-semibold text-gray-900">
+                        {formatForDisplay(dailyLimitSpendSummary.spent)} ₽
+                      </span>
+                      <span className="text-gray-500">
+                        {' '}
+                        из {formatForDisplay(dailyLimitSpendSummary.total)} ₽
+                      </span>
+                    </p>
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-gray-200">
+                      <div
+                        className="h-full rounded-full bg-[#9A41FE] transition-[width] duration-300"
+                        style={{ width: `${dailyLimitSpendSummary.progress}%` }}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <span className="mt-auto w-fit rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-900">
+                    Настроить
+                  </span>
+                )}
+              </button>
+              </div>
+            </div>
+
+            <SearchForecastBlock
+              currentDailyLimitRub={
+                dailyLimitSpendSummary?.total ??
+                (savedDailyLimitRub > 0 ? savedDailyLimitRub : 6100)
+              }
+              onRaiseDailyLimit={(nextRub) => {
+                applySavedDailyLimitRub(nextRub);
+              }}
+              onOpenDailyLimitSettings={() => setIsAdvancedDailyLimitModalOpen(true)}
+            />
           </div>
         </div>
         ) : !showSingleProductLayout ? (
@@ -4587,6 +4601,11 @@ export const CpcCampaignPage: React.FC<CpcCampaignPageProps> = ({
                   (isBidChasingEnabled && bidChasingProductKey === searchBidPickerProductKey
                     ? nearestPresetForBidChasingPosition(bidChasingPosition)
                     : '3-10')
+                }
+                forecastBidRub={
+                  parseDisplayValue(
+                    productSearchBids[searchBidPickerProductKey]?.saved ?? '0',
+                  ) || undefined
                 }
                 onSelectPosition={(position) =>
                   handleSearchPositionTierSelect(searchBidPickerProductKey, position)

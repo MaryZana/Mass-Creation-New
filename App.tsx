@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { isCampaignsListSuggestedProductReason } from './components/NotPromotedBonusCampaignOffer';
 import { Routes, Route, Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Checkbox } from 'antd';
 import { CampaignConfig, PaymentModel, BidType, CampaignRecord, CampaignStatus } from './types';
@@ -81,8 +82,6 @@ import { NEW_SELLER_CREATE_CAMPAIGN_PATH } from './components/AppHeader';
 import { PRODUCT_PROMOTION_CONCEPT_PATH } from './constants/campaignListRoutes';
 import { MEDIA_FINANCE_PATH } from './utils/financeRoutes';
 import CampaignsPage from './pages/CampaignsPage';
-import CampaignsWithWidgetsPage from './pages/CampaignsWithWidgetsPage';
-import CampaignsWithWidgets2Page from './pages/CampaignsWithWidgets2Page';
 import ProductPromotionConceptPage from './pages/ProductPromotionConceptPage';
 import StatsPage from './pages/StatsPage';
 import AudienceMetricsPage from './pages/AudienceMetricsPage';
@@ -124,23 +123,23 @@ const CATEGORIES = ['Брюки', 'Платья', 'Футболки', 'Аксе�
 const TOTAL_PROMO_BONUS = 30000;
 const MASTER_PASSWORD = '01020808';
 const RESEARCH_PASSWORDS = {
-  bonuses: '93876',
-  'mass-creation': '38462',
+  multicard: '57291',
+  finance: '84603',
 } as const;
 const AUTH_SESSION_KEY = 'mass_creation_authed_v1';
 const AUTH_DESTINATION_KEY = 'mass_creation_auth_dest_v1';
 
-type AuthDestination = 'default' | 'bonuses' | 'mass-creation';
+type AuthDestination = 'default' | 'multicard' | 'finance';
 
 const RESEARCH_DESTINATIONS = [
-  { id: 'bonuses' as const, label: 'Промобонусы' },
-  { id: 'mass-creation' as const, label: 'Массовое создание' },
+  { id: 'multicard' as const, label: 'Мультикарточка' },
+  { id: 'finance' as const, label: 'Финансы' },
 ];
 
 function readAuthDestination(): AuthDestination {
   try {
     const value = sessionStorage.getItem(AUTH_DESTINATION_KEY);
-    if (value === 'bonuses' || value === 'mass-creation' || value === 'default') {
+    if (value === 'multicard' || value === 'finance' || value === 'default') {
       return value;
     }
   } catch {
@@ -390,7 +389,7 @@ const AuthScreen = ({
   const [password, setPassword] = useState('');
   const [error, setError] = useState(false);
   const [activeTab, setActiveTab] = useState<'team' | 'research'>('research');
-  const [researchPick, setResearchPick] = useState<'bonuses' | 'mass-creation'>('bonuses');
+  const [researchPick, setResearchPick] = useState<'multicard' | 'finance'>('multicard');
   const [researchMenuOpen, setResearchMenuOpen] = useState(false);
   const researchMenuRef = useRef<HTMLDivElement>(null);
 
@@ -413,7 +412,7 @@ const AuthScreen = ({
 
   const researchLabel =
     RESEARCH_DESTINATIONS.find((item) => item.id === researchPick)?.label ??
-    'Промобонусы';
+    'Мультикарточка';
 
   const handleLogin = (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -2846,16 +2845,16 @@ export default function App() {
   const [authDestination, setAuthDestination] = useState<AuthDestination>(() =>
     readAuthDestination(),
   );
-  const isMassCreationResearchAccess = authDestination === 'mass-creation';
-  const isBonusesResearchAccess = authDestination === 'bonuses';
+  const isFinanceResearchAccess = authDestination === 'finance';
+  const isMulticardResearchAccess = authDestination === 'multicard';
   const [appState, setAppState] = useState<
     'creation' | 'list' | 'editing' | 'single-campaign' | 'new-seller-first-campaign'
-  >(() => (readAuthDestination() === 'mass-creation' ? 'creation' : 'list'));
+  >(() => 'list');
 
   const showMassCreationDemoChrome =
     isAuthenticated &&
-    !isMassCreationResearchAccess &&
-    !isBonusesResearchAccess &&
+    !isFinanceResearchAccess &&
+    !isMulticardResearchAccess &&
     appState === 'creation' &&
     !(isNewSellerProfile(profileId) && !isNewSellerSecondaryShellPath(location.pathname));
 
@@ -2863,42 +2862,44 @@ export default function App() {
     setMassCreationDemoChrome(showMassCreationDemoChrome);
   }, [setMassCreationDemoChrome, showMassCreationDemoChrome]);
 
-  // Исследования → «Массовое создание»: только экран массового создания
+  // Исследования → «Финансы»: только страница финансов
   useEffect(() => {
-    if (!isMassCreationResearchAccess) return;
-    setAppState('creation');
-  }, [isMassCreationResearchAccess]);
+    if (!isFinanceResearchAccess) return;
+    setAppState('list');
+    if (location.pathname !== '/finance' && !location.pathname.startsWith('/finance/')) {
+      navigate('/finance', { replace: true });
+    }
+  }, [isFinanceResearchAccess, location.pathname, navigate]);
 
-  // Исследования → «Промобонусы»: главная + одиночное / массовое создание
+  // Исследования → «Мультикарточка»: только главный список, без ухода со страницы
   useEffect(() => {
-    if (!isBonusesResearchAccess) return;
-    if (appState === 'single-campaign' || appState === 'creation') return;
+    if (!isMulticardResearchAccess) return;
     if (appState !== 'list') setAppState('list');
     if (location.pathname !== PRODUCT_PROMOTION_CONCEPT_PATH) {
       navigate(PRODUCT_PROMOTION_CONCEPT_PATH, { replace: true });
     }
-  }, [isBonusesResearchAccess, appState, location.pathname, navigate]);
+  }, [isMulticardResearchAccess, appState, location.pathname, navigate]);
 
   const openSingleCampaign = useCallback(() => {
-    if (isMassCreationResearchAccess) return;
+    if (isFinanceResearchAccess || isMulticardResearchAccess) return;
     setAppState('single-campaign');
-  }, [isMassCreationResearchAccess]);
+  }, [isFinanceResearchAccess, isMulticardResearchAccess]);
 
   const openNewSellerCampaignCreation = useCallback(() => {
-    if (isMassCreationResearchAccess || isBonusesResearchAccess) return;
+    if (isFinanceResearchAccess || isMulticardResearchAccess) return;
     setAppState('new-seller-first-campaign');
     if (location.pathname !== NEW_SELLER_CREATE_CAMPAIGN_PATH) {
       navigate(NEW_SELLER_CREATE_CAMPAIGN_PATH, { replace: true });
     }
   }, [
-    isMassCreationResearchAccess,
-    isBonusesResearchAccess,
+    isFinanceResearchAccess,
+    isMulticardResearchAccess,
     location.pathname,
     navigate,
   ]);
 
   useEffect(() => {
-    if (isMassCreationResearchAccess || isBonusesResearchAccess) return;
+    if (isFinanceResearchAccess || isMulticardResearchAccess) return;
     if (!isNewSellerProfile(profileId)) {
       setAppState((prev) => (prev === 'new-seller-first-campaign' ? 'list' : prev));
       if (location.pathname === NEW_SELLER_CREATE_CAMPAIGN_PATH) {
@@ -2918,21 +2919,21 @@ export default function App() {
       navigate(NEW_SELLER_CREATE_CAMPAIGN_PATH, { replace: true });
     }
   }, [
-    isMassCreationResearchAccess,
-    isBonusesResearchAccess,
+    isFinanceResearchAccess,
+    isMulticardResearchAccess,
     profileId,
     location.pathname,
     navigate,
   ]);
 
   useEffect(() => {
-    if (isMassCreationResearchAccess || isBonusesResearchAccess) return;
+    if (isFinanceResearchAccess || isMulticardResearchAccess) return;
     if (!isShellAppPath(location.pathname)) return;
     if (isNewSellerProfile(profileId)) return;
     setAppState((prev) => (prev === 'cpc-detail' ? prev : 'list'));
   }, [
-    isMassCreationResearchAccess,
-    isBonusesResearchAccess,
+    isFinanceResearchAccess,
+    isMulticardResearchAccess,
     location.pathname,
     profileId,
   ]);
@@ -3130,21 +3131,22 @@ export default function App() {
   const [bonusAppContext, setBonusAppContext] = useState<{ value: any, fullCoverageCount: number, remainingBonuses: number } | null>(null);
 
   const handleNavigateToList = () => {
-    if (isMassCreationResearchAccess) {
-      setAppState('creation');
-      return;
-    }
     setWbDiscountPromoteProducts(null);
     setAppState('list');
-    if (isBonusesResearchAccess) {
+    if (isFinanceResearchAccess) {
+      navigate('/finance', { replace: true });
+      return;
+    }
+    if (isMulticardResearchAccess) {
       navigate(PRODUCT_PROMOTION_CONCEPT_PATH, { replace: true });
     }
   };
   const handleNavigateToCreation = () => {
+    if (isMulticardResearchAccess || isFinanceResearchAccess) return;
     setAppState('creation');
   };
   const handleNavigateToEditing = () => {
-    if (isMassCreationResearchAccess || isBonusesResearchAccess) return;
+    if (isFinanceResearchAccess || isMulticardResearchAccess) return;
     setAppState('editing');
   };
 
@@ -3225,6 +3227,63 @@ export default function App() {
     setShowToast(true);
     setAppState('creation');
   }, [buildGrowingDemandMassCreationCampaigns]);
+
+  const handleNavigateToCreationWithSuggestedProduct = useCallback(
+    (payload: {
+      nmId: number;
+      productName: string;
+      imageUrl: string;
+      category: string;
+      reason: string;
+    }) => {
+      const config: Pick<CampaignConfig, 'paymentModel' | 'bidType'> = {
+        paymentModel: PaymentModel.CPC,
+        bidType: BidType.UNIFIED,
+      };
+      const currentDate = new Date().toLocaleDateString('ru-RU');
+      const campaign: CampaignRecord = {
+        id: `suggested-product-${payload.nmId}-${Date.now()}`,
+        nmId: payload.nmId,
+        productName: payload.productName,
+        campaignName: `${payload.productName} CPC ${currentDate}`,
+        imageUrl: payload.imageUrl,
+        category: payload.category || 'Товары',
+        budget: 3000,
+        dailyLimit: DAILY_LIMIT_ABSOLUTE_MIN,
+        autoReplenishment: true,
+        fundingSource: 'Единый счёт',
+        status: CampaignStatus.VALID,
+        usePromoBonuses: false,
+        source: payload.reason,
+        cpcCompatible: true,
+        bonusAmount: 0,
+        searchBid: CPC_DEFAULT_SEARCH_BID_RUB,
+        recommendationsBid: CPC_DEFAULT_SEARCH_BID_RUB,
+      };
+      const groupId = `group-${config.paymentModel}-${config.bidType}`;
+
+      setGlobalConfig((prev) => ({
+        ...prev,
+        paymentModel: config.paymentModel,
+        bidType: config.bidType,
+      }));
+      setTemplateGroups([
+        {
+          id: groupId,
+          config,
+          campaigns: [campaign],
+          duplicateNmIds: new Set(),
+          correctedNmIds: new Set(),
+          currentPage: 1,
+          sourceFiles: new Set([payload.reason]),
+        },
+      ]);
+      setToastMessage(`Собрали кампанию: ${payload.reason}`);
+      setShowToast(true);
+      setAppState('creation');
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!pendingReferralCreationNav || profileId !== '2') return;
@@ -3309,6 +3368,13 @@ export default function App() {
     [uniqueSources],
   );
   const canFilterBySource = uniqueFileSources.length > 0;
+  const isSuggestedBannerCreation = useMemo(() => {
+    const campaigns = templateGroups.flatMap((group) => group.campaigns);
+    return (
+      campaigns.length > 0 &&
+      campaigns.every((campaign) => isCampaignsListSuggestedProductReason(campaign.source))
+    );
+  }, [templateGroups]);
   const uniqueCategories = useMemo(() => Array.from(new Set(allValidCampaigns.map(c => c.category))), [allValidCampaigns]);
 
   useEffect(() => {
@@ -3736,11 +3802,7 @@ export default function App() {
     setCreationResult(null);
     setFailedCampaigns([]);
     setIsLaunching(true);
-    if (isMassCreationResearchAccess) {
-      setAppState('creation');
-    } else {
-      setAppState('list');
-    }
+    setAppState('list');
     setIsConfirmLaunchOpen(false);
     setIsConfirmLaunchWithFiltersOpen(false);
   };
@@ -4777,23 +4839,10 @@ export default function App() {
         setCreationResult({ success: successful.length, error: failed.length });
         setFailedCampaigns(failed);
         setIsLaunching(false);
-        if (isMassCreationResearchAccess) {
-          setTemplateGroups([]);
-          setEditingGroupId(null);
-          setEditedCampaigns([]);
-          setSelectedCampaignIds([]);
-          setInlineErrors({});
-          setToastMessage(
-            successful.length > 0
-              ? `Запущено: ${successful.length}`
-              : 'Запуск завершён',
-          );
-          setShowToast(true);
-        }
       }, 10000);
       return () => clearTimeout(timer);
     }
-  }, [isLaunching, allValidCampaigns, isMassCreationResearchAccess, unifiedBalance]);
+  }, [isLaunching, allValidCampaigns, unifiedBalance]);
 
   const editableInputClass = "w-full text-sm bg-white border shadow-sm outline-none transition-colors focus:border-purple-500 focus:ring-1 focus:ring-purple-500 px-2 py-1.5 rounded-lg";
   const [showQuickSave, setShowQuickSave] = useState(false);
@@ -4813,13 +4862,14 @@ export default function App() {
           writeAuthDestination(destination);
           setAuthDestination(destination);
           setIsAuthenticated(true);
-          if (destination === 'bonuses') {
+          if (destination === 'multicard') {
             setAppState('list');
             navigate(PRODUCT_PROMOTION_CONCEPT_PATH, { replace: true });
             return;
           }
-          if (destination === 'mass-creation') {
-            setAppState('creation');
+          if (destination === 'finance') {
+            setAppState('list');
+            navigate('/finance', { replace: true });
             return;
           }
         }}
@@ -4827,7 +4877,7 @@ export default function App() {
     );
   }
 
-  if (!isMassCreationResearchAccess && !isBonusesResearchAccess && appState === 'editing') {
+  if (!isFinanceResearchAccess && !isMulticardResearchAccess && appState === 'editing') {
     return (
       <MassEditPage 
         onNavigateToList={() => {
@@ -4840,7 +4890,7 @@ export default function App() {
     );
   }
 
-  if (!isMassCreationResearchAccess && appState === 'single-campaign') {
+  if (!isFinanceResearchAccess && !isMulticardResearchAccess && appState === 'single-campaign') {
     return (
       <SingleCampaignPage 
         onBack={() => handleNavigationAttempt(handleNavigateToList)}
@@ -4849,15 +4899,15 @@ export default function App() {
             handleNavigateToCreationWithSingleCampaignProducts(items),
           );
         }}
-        researchAccess={isBonusesResearchAccess ? 'bonuses' : null}
+        researchAccess={isMulticardResearchAccess ? 'multicard' : null}
       />
     );
   }
 
   // Новый селлер: сразу экран создания (не ждём appState — иначе ломается на гонке с Routes)
   if (
-    !isMassCreationResearchAccess &&
-    !isBonusesResearchAccess &&
+    !isFinanceResearchAccess &&
+    !isMulticardResearchAccess &&
     isNewSellerProfile(profileId) &&
     !isNewSellerSecondaryShellPath(location.pathname)
   ) {
@@ -4869,7 +4919,7 @@ export default function App() {
     );
   }
 
-  if (!isMassCreationResearchAccess && appState === 'list') {
+  if (appState === 'list') {
     const campaignsListContent = (
       <>
                 <main className="mx-auto w-full min-h-[calc(100vh-3.5rem)] max-w-[1920px] bg-[#F3F5F8] px-7 pt-4 pb-10">
@@ -4880,19 +4930,28 @@ export default function App() {
                     failedCampaigns={failedCampaigns}
                     onClearLaunchResult={() => setCreationResult(null)}
                     onNavigateToCreation={() => {
+                      if (isMulticardResearchAccess || isFinanceResearchAccess) return;
                       handleNavigationAttempt(handleNavigateToCreation);
                     }}
                     onNavigateToCreationWithProducts={(items) => {
+                      if (isMulticardResearchAccess || isFinanceResearchAccess) return;
                       handleNavigationAttempt(() =>
                         handleNavigateToCreationWithSingleCampaignProducts(items),
                       );
                     }}
                     onNavigateToCreationWithGrowingDemand={() => {
+                      if (isMulticardResearchAccess || isFinanceResearchAccess) return;
                       handleNavigationAttempt(handleNavigateToCreationWithGrowingDemand);
+                    }}
+                    onNavigateToCreationWithSuggestedProduct={(payload) => {
+                      if (isMulticardResearchAccess || isFinanceResearchAccess) return;
+                      handleNavigationAttempt(() =>
+                        handleNavigateToCreationWithSuggestedProduct(payload),
+                      );
                     }}
                     onConfirmWbDiscountPromote={handleConfirmWbDiscountPromote}
                     onOpenUploadEditsModal={() => {
-                      if (isBonusesResearchAccess) return;
+                      if (isMulticardResearchAccess || isFinanceResearchAccess) return;
                       setIsUploadEditsModalOpen(true);
                     }}
                     selectedCampaigns={selectedListedCampaignIds}
@@ -4921,7 +4980,7 @@ export default function App() {
                       budgetConceptDemo,
                       budgetRangeConceptDemo,
                     }) => {
-                      if (isBonusesResearchAccess) return;
+                      if (isMulticardResearchAccess) return;
                       const patch = campaignListPatches[campaignId];
                       setSelectedCpcCampaign({
                         id: campaignId,
@@ -4980,7 +5039,7 @@ export default function App() {
                     campaignListPatches={campaignListPatches}
                     onPersistCampaignListPatch={persistCampaignListPatch}
                     onOpenSingleCampaign={openSingleCampaign}
-                    researchAccess={isBonusesResearchAccess ? 'bonuses' : null}
+                    researchAccess={isMulticardResearchAccess ? 'multicard' : null}
                   />
                 </main>
                 <UploadEditsModal
@@ -5104,7 +5163,13 @@ export default function App() {
             isNewSellerProfile(profileId) ? openNewSellerCampaignCreation : undefined
           }
           campaignCreationActive={false}
-          researchAccess={isBonusesResearchAccess ? 'bonuses' : null}
+          researchAccess={
+            isFinanceResearchAccess
+              ? 'finance'
+              : isMulticardResearchAccess
+                ? 'multicard'
+                : null
+          }
         />
         <FinanceTopUpSheetHost />
         <CampaignsInsightFilterProvider>
@@ -5118,7 +5183,15 @@ export default function App() {
             }}
           >
             <Routes>
-              {isBonusesResearchAccess ? (
+              {isFinanceResearchAccess ? (
+                <>
+                  <Route path="/finance" element={<FinancePage hideDemoControls />} />
+                  <Route
+                    path="*"
+                    element={<Navigate to="/finance" replace />}
+                  />
+                </>
+              ) : isMulticardResearchAccess ? (
                 <>
                   <Route
                     path={PRODUCT_PROMOTION_CONCEPT_PATH}
@@ -5147,31 +5220,24 @@ export default function App() {
               ) : (
                 <>
                   <Route
-                    path="/campaigns"
-                    element={<CampaignsPage>{campaignsListContent}</CampaignsPage>}
-                  />
-                  <Route
-                    path="/campaigns-with-widgets"
-                    element={
-                      <CampaignsWithWidgetsPage>
-                        <CampaignsPage>{campaignsListContent}</CampaignsPage>
-                      </CampaignsWithWidgetsPage>
-                    }
-                  />
-                  <Route
-                    path="/campaigns-with-widgets-2"
-                    element={
-                      <CampaignsWithWidgets2Page>
-                        <CampaignsPage>{campaignsListContent}</CampaignsPage>
-                      </CampaignsWithWidgets2Page>
-                    }
-                  />
-                  <Route path="/product-promotion-concept"
+                    path="/product-promotion-concept"
                     element={
                       <ProductPromotionConceptPage>
                         <CampaignsPage>{campaignsListContent}</CampaignsPage>
                       </ProductPromotionConceptPage>
                     }
+                  />
+                  <Route
+                    path="/campaigns"
+                    element={<Navigate to={PRODUCT_PROMOTION_CONCEPT_PATH} replace />}
+                  />
+                  <Route
+                    path="/campaigns-with-widgets"
+                    element={<Navigate to={PRODUCT_PROMOTION_CONCEPT_PATH} replace />}
+                  />
+                  <Route
+                    path="/campaigns-with-widgets-2"
+                    element={<Navigate to={PRODUCT_PROMOTION_CONCEPT_PATH} replace />}
                   />
                   <Route path="/media" element={<MediaPage />} />
                   <Route path="/media/create" element={<MediaCampaignCreatePage />} />
@@ -5265,8 +5331,8 @@ export default function App() {
   }
 
   if (
-    !isMassCreationResearchAccess &&
-    !isBonusesResearchAccess &&
+    !isFinanceResearchAccess &&
+    !isMulticardResearchAccess &&
     appState === 'cpc-detail' &&
     selectedCpcCampaign
   ) {
@@ -5326,15 +5392,15 @@ export default function App() {
     );
   }
 
-  return ( <div className="min-h-screen bg-[#F6F6F9] font-sans text-gray-900 pb-40 relative">
+  return ( <div className={`min-h-screen bg-[#F6F6F9] font-sans text-gray-900 relative ${isSuggestedBannerCreation ? 'pb-8' : 'pb-40'}`}>
     <AppHeader
       onNavigate={() => handleNavigationAttempt(handleNavigateToList)}
       onLaunchPromotion={() => handleNavigationAttempt(() => openSingleCampaign())}
       researchAccess={
-        isMassCreationResearchAccess
-          ? 'mass-creation'
-          : isBonusesResearchAccess
-            ? 'bonuses'
+        isFinanceResearchAccess
+          ? 'finance'
+          : isMulticardResearchAccess
+            ? 'multicard'
             : null
       }
     />
@@ -5781,7 +5847,7 @@ export default function App() {
             </div>
           </div>
         )}
-        <section className="mb-6">
+        <section className={isSuggestedBannerCreation ? 'hidden' : 'mb-6'}>
             <div className="mx-auto flex w-full min-w-[1392px] max-w-[1920px] flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -5969,6 +6035,15 @@ export default function App() {
                   onAutobidderSetupChange={setCreationAutobidderSetup}
                   dailyLimitRules={creationDailyLimitRules}
                   onDailyLimitRulesChange={setCreationDailyLimitRules}
+                  createAction={
+                    isSuggestedBannerCreation
+                      ? {
+                          label: 'Запустить кампанию',
+                          onClick: launchCampaigns,
+                          disabled: isLaunching || globalDeficit > 0,
+                        }
+                      : undefined
+                  }
                 />
               </div>
             );
@@ -6199,7 +6274,7 @@ export default function App() {
       </div>
     ) : null}
 
-    {totalAllValidCount > 0 && selectedCampaignIds.length === 0 ? (
+    {totalAllValidCount > 0 && selectedCampaignIds.length === 0 && !isSuggestedBannerCreation ? (
       <footer className="fixed bottom-0 left-0 right-0 z-40 bg-white">
         <div className="mx-auto flex w-full max-w-[1968px] flex-col gap-3 px-6 py-3">
           <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3">

@@ -793,6 +793,7 @@ export function BulkSearchBidModal({
                         anchorRef={searchBidPickerRef}
                         popoverRef={searchBidPickerPopoverRef}
                         selectedPosition={selectedPosition}
+                        forecastBidRub={bid}
                         onSelectPosition={(position) => {
                           const nextBid =
                             pickerItem.recommendedByTier[position] ??

@@ -1,10 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import {
-  CAMPAIGNS_WITH_WIDGETS_V1_PATH,
-  PRODUCT_PROMOTION_CONCEPT_PATH,
-} from '../constants/campaignListRoutes';
+import { PRODUCT_PROMOTION_CONCEPT_PATH } from '../constants/campaignListRoutes';
 import { Check, ChevronDown, MoreVertical, Plus, X } from './Icons';
 import {
   isNewSellerProfile,
@@ -128,7 +125,7 @@ function SupportHelpModal({
   );
 }
 
-type HeaderNavMenuId = 'product' | 'campaigns' | 'stats' | 'tasks' | 'more' | 'help' | 'profile';
+type HeaderNavMenuId = 'product' | 'stats' | 'tasks' | 'more' | 'help' | 'profile';
 
 type ProductSpaceId = 'promotion' | 'media';
 
@@ -191,15 +188,8 @@ const TASKS_DROPDOWN_NEW_COUNT: Record<ProfileId, number> = {
 
 const TASKS_DROPDOWN_EARN_MORE = 12_400;
 
-const CAMPAIGNS_NAV_ITEMS = [
-  { to: PRODUCT_PROMOTION_CONCEPT_PATH, label: 'Концепт товарного продвижения' },
-  { to: CAMPAIGNS_WITH_WIDGETS_V1_PATH, label: 'Кампании с виджетами 1' },
-  { to: '/campaigns-with-widgets', label: 'Кампании с виджетами 2' },
-  { to: '/campaigns', label: 'Кампании с виджетами 3' },
-] as const;
-
 function isCampaignsNavPath(pathname: string): boolean {
-  return CAMPAIGNS_NAV_ITEMS.some((item) => item.to === pathname);
+  return pathname === PRODUCT_PROMOTION_CONCEPT_PATH;
 }
 
 const OVERVIEW_PATH = '/overview';
@@ -257,11 +247,11 @@ export function AppHeader({
   /** Подсветка пункта «Создание кампании» */
   campaignCreationActive?: boolean;
   /** Урезанный доступ «Исследования»: скрыть лишнюю навигацию */
-  researchAccess?: 'mass-creation' | 'bonuses' | null;
+  researchAccess?: 'multicard' | 'finance' | null;
 }) {
-  const isMassCreationResearch = researchAccess === 'mass-creation';
-  const isBonusesResearch = researchAccess === 'bonuses';
-  const isResearchAccess = isMassCreationResearch || isBonusesResearch;
+  const isMulticardResearch = researchAccess === 'multicard';
+  const isFinanceResearch = researchAccess === 'finance';
+  const isResearchAccess = isMulticardResearch || isFinanceResearch;
   const { profileId, setProfileId, activeProfile } = useProfile();
   const { promoBonusTotal } = usePromoBonusDemo();
   const location = useLocation();
@@ -340,7 +330,7 @@ export function AppHeader({
                 {activeProductSpace.shortLabel}
               </span>
               <span className="text-sm font-medium text-gray-500">
-                {isMassCreationResearch ? 'Массовое создание' : 'Промобонусы'}
+                {isFinanceResearch ? 'Финансы' : 'Мультикарточка'}
               </span>
             </div>
           ) : (
@@ -446,50 +436,14 @@ export function AppHeader({
                 >
                   Обзор
                 </NavLink>
-                <div
-                  className="relative"
-                  onMouseEnter={() => openNavMenuNow('campaigns')}
-                  onMouseLeave={() => scheduleCloseNavMenu('campaigns')}
+                <NavLink
+                  to={PRODUCT_PROMOTION_CONCEPT_PATH}
+                  onClick={onNavigate}
+                  className={navItemClass(campaignsNavActive)}
+                  aria-current={campaignsNavActive ? 'page' : undefined}
                 >
-                  <NavLink
-                    to={PRODUCT_PROMOTION_CONCEPT_PATH}
-                    onClick={onNavigate}
-                    className={`inline-flex items-center gap-1 whitespace-nowrap px-3 py-2 rounded-lg transition-colors ${
-                      campaignsNavActive || openNavMenu === 'campaigns'
-                        ? 'bg-gray-100 text-black'
-                        : 'text-black hover:bg-gray-50'
-                    }`}
-                  >
-                    Кампании
-                  </NavLink>
-
-                  <div className={headerMenuPanelClass(openNavMenu === 'campaigns')}>
-                    <ul
-                      className="min-w-[240px] overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-lg"
-                      role="menu"
-                      aria-label="Разделы кампаний"
-                    >
-                      {CAMPAIGNS_NAV_ITEMS.map((item) => {
-                        const active = location.pathname === item.to;
-                        return (
-                          <li key={item.to} role="none">
-                            <NavLink
-                              to={item.to}
-                              role="menuitem"
-                              onClick={onNavigate}
-                              className={`flex items-center justify-between gap-3 px-3 py-2.5 text-sm transition-colors hover:bg-gray-50 ${
-                                active ? 'bg-violet-50/80 font-medium text-gray-900' : 'text-gray-800'
-                              }`}
-                            >
-                              <span>{item.label}</span>
-                              {active && <Check className="h-4 w-4 shrink-0 text-[#9a41fe]" aria-hidden />}
-                            </NavLink>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                </div>
+                  Кампании
+                </NavLink>
                 <div
                   className="relative"
                   onMouseEnter={() => openNavMenuNow('stats')}
@@ -600,7 +554,7 @@ export function AppHeader({
                             </button>
                           ) : (
                             <NavLink
-                              to="/campaigns"
+                              to={PRODUCT_PROMOTION_CONCEPT_PATH}
                               onClick={onNavigate}
                               className="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-gray-200 bg-gray-100 px-2 py-0.5 text-[10px] font-medium leading-snug text-gray-700 transition-colors hover:bg-gray-200"
                             >

@@ -32,6 +32,8 @@ import {
   type ConflictProductCard,
 } from './CampaignConflictModal';
 import { AlertTriangle, Edit2 } from './Icons';
+import { SuggestedReasonHeading, suggestedReasonOf } from './SuggestedReasonPresentation';
+import { SUGGESTED_PRODUCT_CLICKS_PER_DAY } from './NotPromotedBonusCampaignOffer';
 import {
   useStockRemainderHoverPortal,
   type StockHoverProductItem,
@@ -137,9 +139,11 @@ function stockLeftForRow(row: Pick<CampaignRecord, 'nmId' | 'stockLeft'>): numbe
 function MassCreationStockQty({
   row,
   stockLeft,
+  bold = true,
 }: {
   row: CampaignRecord;
   stockLeft: number;
+  bold?: boolean;
 }) {
   const items = useMemo<StockHoverProductItem[]>(
     () => [
@@ -163,9 +167,9 @@ function MassCreationStockQty({
     <>
       <span
         ref={anchorRef}
-        className={`inline-block cursor-default text-[11px] font-bold leading-4 tracking-[0.2px] tabular-nums ${
-          stockLeft === 0 ? 'text-red-600' : 'text-[#9191A0]'
-        }`}
+        className={`inline-block cursor-default text-[11px] leading-4 tracking-[0.2px] tabular-nums ${
+          bold ? 'font-bold' : 'font-normal'
+        } ${stockLeft === 0 ? 'text-red-600' : 'text-[#9191A0]'}`}
         onMouseEnter={openHover}
         onMouseLeave={scheduleClose}
       >
@@ -293,10 +297,12 @@ function BudgetSettingsCard({
   row,
   onOpenOneTime,
   onOpenAutoRefill,
+  amountBold = true,
 }: {
   row: CampaignRecord;
   onOpenOneTime: () => void;
   onOpenAutoRefill: () => void;
+  amountBold?: boolean;
 }) {
   const bonusAmount = effectivePromoBonusAmount(row);
   const hasPromo = row.usePromoBonuses && bonusAmount > 0;
@@ -319,7 +325,11 @@ function BudgetSettingsCard({
         <Edit2 className="h-3.5 w-3.5" />
       </span>
 
-      <p className="mb-0 pr-8 text-[15px] font-bold leading-5 tracking-[0.3px] tabular-nums text-gray-900">
+      <p
+        className={`mb-0 pr-8 text-[15px] leading-5 tracking-[0.3px] tabular-nums text-gray-900 ${
+          amountBold ? 'font-bold' : 'font-normal'
+        }`}
+      >
         {formatRub(row.budget)} ₽
       </p>
 
@@ -369,12 +379,14 @@ function DailyLimitSettingsCard({
   dynamicBadgeLabel,
   dynamicTooltipLines,
   onOpen,
+  amountBold = true,
 }: {
   row: CampaignRecord;
   showDailyLimit: boolean;
   dynamicBadgeLabel: string | null;
   dynamicTooltipLines: string[];
   onOpen: () => void;
+  amountBold?: boolean;
 }) {
   if (!showDailyLimit) return null;
 
@@ -406,7 +418,11 @@ function DailyLimitSettingsCard({
       <span className="absolute right-1.5 top-1.5 inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#757383]">
         <Edit2 className="h-3.5 w-3.5" />
       </span>
-      <p className="pr-8 text-[15px] font-bold leading-5 tracking-[0.3px] tabular-nums text-gray-900">
+      <p
+        className={`pr-8 text-[15px] leading-5 tracking-[0.3px] tabular-nums text-gray-900 ${
+          amountBold ? 'font-bold' : 'font-normal'
+        }`}
+      >
         {formatRub(row.dailyLimit!)} ₽ в день
       </p>
       {needsRaise ? (
@@ -475,6 +491,12 @@ export type MassCreationIslandProps = {
   onDailyLimitRulesChange?: React.Dispatch<
     React.SetStateAction<Record<string, AdvancedDailyLimitSettings>>
   >;
+  /** Кнопка «Создать» в блоке итогов (флоу из баннера рекомендации) */
+  createAction?: {
+    label: string;
+    onClick: () => void;
+    disabled?: boolean;
+  };
 };
 
 export function MassCreationIsland({
@@ -498,9 +520,9 @@ export function MassCreationIsland({
   onAutobidderSetupChange,
   dailyLimitRules = {},
   onDailyLimitRulesChange,
+  createAction,
 }: MassCreationIslandProps) {
-  const [dailyLimitCampaign, setDailyLimitCampaign] = useState<CampaignRecord | null>(null);
-  const [isDailyLimitEnabled, setIsDailyLimitEnabled] = useState(false);
+  const [dailyLimitCampaign, setDailyLimitCampaign] = useState<CampaignRecord | null>(null);  const [isDailyLimitEnabled, setIsDailyLimitEnabled] = useState(false);
   const [dailyLimitValue, setDailyLimitValue] = useState('');
   const [savedDailyLimit, setSavedDailyLimit] = useState('');
   const [isCarryoverEnabled, setIsCarryoverEnabled] = useState(false);
@@ -698,14 +720,20 @@ export function MassCreationIsland({
   const autobidderCampaign =
     campaigns.find((row) => row.id === autobidderRowId) ?? null;
 
+  const suggestedReasonItems = campaigns.flatMap((row) => {
+    const reason = suggestedReasonOf(row.source);
+    return reason ? [{ productName: row.productName, reason }] : [];
+  });
+  const isSuggestedFlow = suggestedReasonItems.length > 0;
+
   return (
     <section className="mx-auto w-full min-w-[1392px] max-w-[1920px] animate-fade-in overflow-hidden rounded-2xl bg-[#F0F0F2] p-1">
       <div className="flex flex-wrap items-start gap-3 px-3 pb-2 pt-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-[22px] font-bold leading-7 tracking-[0.4px] text-gray-900">
-            {title}
-          </h2>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+          <SuggestedReasonHeading items={suggestedReasonItems} fallbackTitle={title} />
+          <div
+            className={`mt-2 flex flex-wrap items-center gap-2 ${isSuggestedFlow ? 'hidden' : ''}`}
+          >
             <span className="inline-flex min-h-5 items-center rounded px-1.5 py-0.5 text-[11px] font-medium leading-[14px] text-gray-900 bg-white">
               {countLabel}
             </span>
@@ -749,14 +777,20 @@ export function MassCreationIsland({
             )}
           </colgroup>
           <thead>
-            <tr className="border-b border-[rgba(0,0,0,0.08)] text-[14px] font-medium text-gray-900">
+            <tr
+              className={`text-[14px] font-medium text-gray-900 ${
+                isSuggestedFlow ? '' : 'border-b border-[rgba(0,0,0,0.08)]'
+              }`}
+            >
               <th className="px-3 py-2 font-medium">
                 <div className="flex items-center gap-2.5">
-                  <RitmCheckbox
-                    checked={allSelected}
-                    indeterminate={indeterminate}
-                    onChange={(next) => onToggleSelectAll(pageIds, next)}
-                  />
+                  {isSuggestedFlow ? null : (
+                    <RitmCheckbox
+                      checked={allSelected}
+                      indeterminate={indeterminate}
+                      onChange={(next) => onToggleSelectAll(pageIds, next)}
+                    />
+                  )}
                   <span>Товар (кампания)</span>
                 </div>
               </th>
@@ -799,11 +833,13 @@ export function MassCreationIsland({
                 <tr key={row.id} className="align-top">
                   <td className="px-3 py-3">
                     <div className="flex items-start gap-3">
-                      <RitmCheckbox
-                        checked={selectedIds.includes(row.id)}
-                        onChange={() => onToggleSelect(row.id)}
-                        className="mt-7"
-                      />
+                      {isSuggestedFlow ? null : (
+                        <RitmCheckbox
+                          checked={selectedIds.includes(row.id)}
+                          onChange={() => onToggleSelect(row.id)}
+                          className="mt-7"
+                        />
+                      )}
                       <img
                         src={row.imageUrl}
                         alt=""
@@ -818,11 +854,23 @@ export function MassCreationIsland({
                           className={`${RITM_INPUT_CLASS} cursor-text truncate`}
                           aria-label="Название кампании"
                         />
-                        <div className="mt-1 truncate text-[13px] font-bold leading-5 text-gray-900">
+                        <div
+                          className={`mt-1 truncate text-[13px] leading-5 text-gray-900 ${
+                            isSuggestedFlow ? 'font-normal' : 'font-bold'
+                          }`}
+                        >
                           {row.productName}
                         </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-bold leading-4 tracking-[0.2px]">
-                          <MassCreationStockQty row={row} stockLeft={stockLeft} />
+                        <div
+                          className={`mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-4 tracking-[0.2px] ${
+                            isSuggestedFlow ? 'font-normal' : 'font-bold'
+                          }`}
+                        >
+                          <MassCreationStockQty
+                            row={row}
+                            stockLeft={stockLeft}
+                            bold={!isSuggestedFlow}
+                          />
                           <span className="text-[#9191A0]">·</span>
                           <span className="tabular-nums text-[#9191A0]">Арт: {row.nmId}</span>
                         </div>
@@ -845,6 +893,7 @@ export function MassCreationIsland({
                       row={row}
                       onOpenOneTime={() => onOpenBudgetSettings(row, 'budget')}
                       onOpenAutoRefill={() => onOpenBudgetSettings(row, 'autorefill')}
+                      amountBold={!isSuggestedFlow}
                     />
                   </td>
 
@@ -864,6 +913,7 @@ export function MassCreationIsland({
                             : []
                         }
                         onOpen={() => setDailyLimitCampaign(row)}
+                        amountBold={!isSuggestedFlow}
                       />
                     </td>
                   ) : null}
@@ -883,26 +933,30 @@ export function MassCreationIsland({
                           {bidderLabel}
                         </button>
                       ) : (
-                        <button
-                          type="button"
-                          disabled={isZones && !searchOn}
+                        <span
+                          className="inline-flex"
                           title={
                             isZones && !searchOn
-                              ? 'Автобиддер настраивается только для поиска'
+                              ? 'Чтобы настроить автобиддер, включите зону показа «Поиск»'
                               : undefined
                           }
-                          className={`h-9 rounded-lg px-4 text-sm font-medium ${
-                            isZones && !searchOn
-                              ? 'cursor-not-allowed bg-gray-100 text-gray-400'
-                              : 'bg-[#F2F2F7] text-gray-800 hover:bg-[#e8e8ed]'
-                          }`}
-                          onClick={() => {
-                            hideChipTip();
-                            setAutobidderRowId(row.id);
-                          }}
                         >
-                          Настроить
-                        </button>
+                          <button
+                            type="button"
+                            disabled={isZones && !searchOn}
+                            className={`h-9 rounded-lg px-4 text-sm font-medium ${
+                              isZones && !searchOn
+                                ? 'pointer-events-none cursor-not-allowed bg-gray-100 text-gray-400'
+                                : 'bg-[#F2F2F7] text-gray-800 hover:bg-[#e8e8ed]'
+                            }`}
+                            onClick={() => {
+                              hideChipTip();
+                              setAutobidderRowId(row.id);
+                            }}
+                          >
+                            Настроить
+                          </button>
+                        </span>
                       )}
                     </td>
                   ) : null}
@@ -1157,65 +1211,99 @@ export function MassCreationIsland({
         </table>
         </div>
 
-        <div className="flex flex-wrap items-end gap-x-5 gap-y-2 px-3 py-4">
-          <div>
-            <div className="text-[11px] font-bold leading-4 tracking-[0.2px] text-[#63616C]">
-              Промобонусы
-            </div>
-            {(totalPromoSpend || promoBonusesTotal) > 0 ? (
-              <div className="mt-1 text-[17px] font-bold leading-6 tracking-[0.4px] tabular-nums text-gray-900">
-                {formatRub(totalPromoSpend || promoBonusesTotal)} B
+        <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-3 px-3 py-4">
+          <div className="flex flex-wrap items-end gap-x-5 gap-y-2">
+            <div>
+              <div
+                className={`text-[11px] leading-4 tracking-[0.2px] text-[#63616C] ${
+                  isSuggestedFlow ? 'font-normal' : 'font-bold'
+                }`}
+              >
+                Промобонусы
               </div>
-            ) : (
-              <div className="mt-1 text-[17px] font-bold leading-6 tracking-[0.4px] tabular-nums text-gray-900">
-                0 B
-              </div>
-            )}
-          </div>
-          <div>
-            <div className="text-[11px] font-bold leading-4 tracking-[0.2px] text-[#63616C]">
-              С единого счёта
+              {(totalPromoSpend || promoBonusesTotal) > 0 ? (
+                <div className="mt-1 text-[17px] font-bold leading-6 tracking-[0.4px] tabular-nums text-gray-900">
+                  {formatRub(totalPromoSpend || promoBonusesTotal)} B
+                </div>
+              ) : (
+                <div className="mt-1 text-[17px] font-bold leading-6 tracking-[0.4px] tabular-nums text-gray-900">
+                  0 B
+                </div>
+              )}
             </div>
-            {totalPromoSpend > 0 ? (
-              <div className="mt-1 flex items-center gap-2 text-[17px] font-bold leading-6 tracking-[0.4px]">
-                <span className="tabular-nums text-[#63616C] line-through">
-                  {formatRub(totalBudget || unifiedAccountTotal)} ₽
-                </span>
-                <span className="tabular-nums text-gray-900">
+            <div>
+              <div
+                className={`text-[11px] leading-4 tracking-[0.2px] text-[#63616C] ${
+                  isSuggestedFlow ? 'font-normal' : 'font-bold'
+                }`}
+              >
+                С единого счёта
+              </div>
+              {totalPromoSpend > 0 ? (
+                <div className="mt-1 flex items-center gap-2 text-[17px] font-bold leading-6 tracking-[0.4px]">
+                  <span className="tabular-nums text-[#63616C] line-through">
+                    {formatRub(totalBudget || unifiedAccountTotal)} ₽
+                  </span>
+                  <span className="tabular-nums text-gray-900">
+                    {formatRub(cashFromAccount)} ₽
+                  </span>
+                </div>
+              ) : (
+                <div className="mt-1 text-[17px] font-bold leading-6 tracking-[0.4px] tabular-nums text-gray-900">
                   {formatRub(cashFromAccount)} ₽
-                </span>
-              </div>
-            ) : (
-              <div className="mt-1 text-[17px] font-bold leading-6 tracking-[0.4px] tabular-nums text-gray-900">
-                {formatRub(cashFromAccount)} ₽
-              </div>
-            )}
+                </div>
+              )}
+            </div>
           </div>
+          {isSuggestedFlow && createAction ? (
+            <button
+              type="button"
+              onClick={createAction.onClick}
+              disabled={createAction.disabled}
+              className="inline-flex h-11 shrink-0 items-center justify-center rounded-[10px] bg-[#9C45FD] px-3 text-[17px] font-medium leading-5 tracking-[0.4px] text-white transition-colors hover:bg-[#8A35EE] disabled:cursor-not-allowed disabled:bg-gray-300"
+            >
+              <span className="px-2">{createAction.label}</span>
+            </button>
+          ) : null}
         </div>
       </div>
 
       {searchBidPickerRowId ? (
-        <SearchBidPositionPicker
-          anchorRef={searchBidPickerAnchorRef}
-          popoverRef={searchBidPickerPopoverRef}
-          selectedPosition={searchPositionTier[searchBidPickerRowId] ?? '11-34'}
-          onSelectPosition={(position) => {
-            const bid = bidChasingPositionOption(position).demoBidRub;
-            const rowId = searchBidPickerRowId;
-            setManualSearchBidIds((prev) => {
-              if (!(rowId in prev)) return prev;
-              const { [rowId]: _removed, ...rest } = prev;
-              return rest;
-            });
-            setSearchPositionTier((prev) => ({
-              ...prev,
-              [rowId]: position,
-            }));
-            onUpdate(rowId, { searchBid: bid });
-            setSearchBidPickerRowId(null);
-          }}
-          onClose={() => setSearchBidPickerRowId(null)}
-        />
+        (() => {
+          const pickerRow = campaigns.find((c) => c.id === searchBidPickerRowId);
+          const pickerBidder = autobidderSetup[searchBidPickerRowId];
+          const forecastBidRub =
+            pickerRow?.searchBid ?? pickerBidder?.maxBid ?? defaultZoneBid;
+          const pickerReason = suggestedReasonOf(pickerRow?.source);
+          const forecastClicksPerDay = pickerReason
+            ? SUGGESTED_PRODUCT_CLICKS_PER_DAY[pickerReason]
+            : undefined;
+          return (
+            <SearchBidPositionPicker
+              anchorRef={searchBidPickerAnchorRef}
+              popoverRef={searchBidPickerPopoverRef}
+              selectedPosition={searchPositionTier[searchBidPickerRowId] ?? '11-34'}
+              forecastBidRub={forecastBidRub}
+              forecastClicksPerDay={forecastClicksPerDay}
+              onSelectPosition={(position) => {
+                const bid = bidChasingPositionOption(position).demoBidRub;
+                const rowId = searchBidPickerRowId;
+                setManualSearchBidIds((prev) => {
+                  if (!(rowId in prev)) return prev;
+                  const { [rowId]: _removed, ...rest } = prev;
+                  return rest;
+                });
+                setSearchPositionTier((prev) => ({
+                  ...prev,
+                  [rowId]: position,
+                }));
+                onUpdate(rowId, { searchBid: bid });
+                setSearchBidPickerRowId(null);
+              }}
+              onClose={() => setSearchBidPickerRowId(null)}
+            />
+          );
+        })()
       ) : null}
 
       {showAutobidder && autobidderCampaign ? (

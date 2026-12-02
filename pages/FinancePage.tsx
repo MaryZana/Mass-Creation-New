@@ -62,12 +62,9 @@ import {
   CONTRACT_BY_SOURCE,
   ContractKindTile,
   FinanceContractsPanel,
-  MEDIA_BILLINGS,
-  MEDIA_BILLING_LABEL,
   contractFullName,
   contractShortName,
   contractsTotals,
-  type FinanceContract,
   type MediaBilling,
 } from '../components/FinanceContracts';
 import { usePromoBonusDemo } from '../components/PromoBonusDemoContext';
@@ -112,9 +109,7 @@ import {
   type FinanceBalanceSimWeekId,
 } from '../utils/financeBalanceDemo';
 import {
-  isFinanceTopUpSheetOpen,
   openFinanceTopUp,
-  subscribeFinanceTopUpSheetOpen,
 } from '../utils/financeTopUpSheet';
 
 const UNIFIED_ACCOUNT_VIDEO_SRC = '/videos/help-instruction-demo.mp4';
@@ -236,15 +231,19 @@ function FinanceDropdown({
     setOpen(false);
   };
 
-  const triggerClass = `${
-    chip
-      ? size === 'sm'
-        ? 'inline-flex h-7 w-max items-center justify-between gap-1 whitespace-nowrap rounded-full bg-[#F6F6F8] px-2.5 text-xs font-medium text-gray-800'
-        : 'inline-flex h-9 w-max items-center justify-between gap-1.5 whitespace-nowrap rounded-full bg-white px-3 text-sm font-medium text-gray-800 transition-colors hover:bg-[#F7F7F8]'
-      : ritmChipsActionClass(size)
-  } ${open ? ritmChipsActionOpenClass(size) : ''} ${
-    isFiltered ? (size === 'sm' ? '!pr-1' : '!pr-1.5') : ''
-  }`;
+  const triggerClass = isFiltered
+    ? `inline-flex w-max items-center justify-between gap-1 whitespace-nowrap border-0 bg-black text-white transition-colors hover:bg-[#1A1A1A] ${
+        size === 'sm'
+          ? `h-7 rounded-lg py-0 pl-2.5 pr-1 text-xs font-medium ${chip ? 'rounded-full' : ''}`
+          : `h-9 rounded-xl py-0 pl-3 pr-1.5 text-sm font-medium ${chip ? 'rounded-full' : ''}`
+      }`
+    : `${
+        chip
+          ? size === 'sm'
+            ? 'inline-flex h-7 w-max items-center justify-between gap-1 whitespace-nowrap rounded-full bg-[#F6F6F8] px-2.5 text-xs font-medium text-gray-800'
+            : 'inline-flex h-9 w-max items-center justify-between gap-1.5 whitespace-nowrap rounded-full bg-white px-3 text-sm font-medium text-gray-800 transition-colors hover:bg-[#F7F7F8]'
+          : ritmChipsActionClass(size)
+      } ${open ? ritmChipsActionOpenClass(size) : ''}`;
 
   return (
     <div className={`relative ${className}`} ref={rootRef}>
@@ -275,7 +274,7 @@ function FinanceDropdown({
               onChange?.(clearValue);
               setOpen(false);
             }}
-            className={`inline-flex shrink-0 items-center justify-center rounded-full bg-black text-white transition-opacity hover:opacity-80 ${
+            className={`inline-flex shrink-0 items-center justify-center rounded-full bg-white/20 text-white transition-opacity hover:bg-white/30 ${
               size === 'sm' ? 'h-4 w-4' : 'h-5 w-5'
             }`}
           >
@@ -405,7 +404,6 @@ function FinanceMultiDropdown({
   'aria-label'?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<string[]>(values);
   const [query, setQuery] = useState('');
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -424,11 +422,8 @@ function FinanceMultiDropdown({
       : options;
 
   useEffect(() => {
-    if (open) {
-      setDraft([...values]);
-      setQuery('');
-    }
-  }, [open, values]);
+    if (open) setQuery('');
+  }, [open]);
 
   useEffect(() => {
     if (!open || !showSearch || useSheet) return;
@@ -475,61 +470,21 @@ function FinanceMultiDropdown({
   }, [open, useSheet]);
 
   const toggle = (value: string) => {
-    setDraft((current) =>
-      current.includes(value) ? current.filter((item) => item !== value) : [...current, value],
+    onChange(
+      values.includes(value) ? values.filter((item) => item !== value) : [...values, value],
     );
-  };
-
-  const apply = () => {
-    onChange([...draft]);
-    setOpen(false);
-  };
-
-  const resetDraft = () => {
-    setDraft([]);
-  };
-
-  const cancel = () => {
-    setDraft([...values]);
-    setOpen(false);
   };
 
   const clear = () => {
     onChange([]);
-    setDraft([]);
     setOpen(false);
   };
 
-  const triggerClass = `${ritmChipsActionClass(size)} ${open ? ritmChipsActionOpenClass(size) : ''} ${
-    isFiltered ? (size === 'sm' ? '!pr-1' : '!pr-1.5') : ''
-  }`;
-
-  const actions = (
-    <div className={`flex items-center gap-2 ${useSheet ? '' : 'border-t border-gray-100 bg-gray-50 p-2'}`}>
-      <button
-        type="button"
-        onClick={apply}
-        className={
-          useSheet
-            ? 'h-11 flex-1 rounded-xl bg-black text-[15px] font-semibold text-white transition-colors active:bg-[#1A1A1A]'
-            : 'rounded-lg bg-black px-6 py-2 text-sm font-bold text-white transition-colors hover:bg-[#1A1A1A]'
-        }
-      >
-        Применить
-      </button>
-      <button
-        type="button"
-        onClick={resetDraft}
-        className={
-          useSheet
-            ? 'h-11 flex-1 rounded-xl bg-[#E9E9EE] text-[15px] font-semibold text-gray-900 transition-colors active:bg-[#DEDEE3]'
-            : 'rounded-lg px-4 py-2 text-sm font-medium text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700'
-        }
-      >
-        Сбросить
-      </button>
-    </div>
-  );
+  const triggerClass = isFiltered
+    ? `inline-flex w-max items-center justify-between gap-1 whitespace-nowrap border-0 bg-black text-white transition-colors hover:bg-[#1A1A1A] ${
+        size === 'sm' ? 'h-7 rounded-lg py-0 pl-2.5 pr-1 text-xs font-medium' : 'h-9 rounded-xl py-0 pl-3 pr-1.5 text-sm font-medium'
+      }`
+    : `${ritmChipsActionClass(size)} ${open ? ritmChipsActionOpenClass(size) : ''}`;
 
   const optionsList = (sheet: boolean) =>
     visibleOptions.length === 0 ? (
@@ -538,7 +493,7 @@ function FinanceMultiDropdown({
       </p>
     ) : (
       visibleOptions.map((opt, index) => {
-        const isSelected = draft.includes(opt.value);
+        const isSelected = values.includes(opt.value);
         return (
           <button
             key={opt.value}
@@ -630,17 +585,15 @@ function FinanceMultiDropdown({
                 const siblingSet = new Set(siblingValues);
                 const selectedItem = group.items.find(
                   (item) =>
-                    item.values.length > 0 && item.values.every((v) => draft.includes(v)),
+                    item.values.length > 0 && item.values.every((v) => values.includes(v)),
                 );
                 const allActive = !selectedItem;
                 const pickAll = () => {
-                  setDraft((current) => current.filter((v) => !siblingSet.has(v)));
+                  onChange(values.filter((v) => !siblingSet.has(v)));
                 };
                 const pickItem = (item: (typeof group.items)[number]) => {
-                  setDraft((current) => {
-                    const withoutSiblings = current.filter((v) => !siblingSet.has(v));
-                    return [...withoutSiblings, ...item.values];
-                  });
+                  const withoutSiblings = values.filter((v) => !siblingSet.has(v));
+                  onChange([...withoutSiblings, ...item.values]);
                 };
                 return (
                   <>
@@ -719,7 +672,7 @@ function FinanceMultiDropdown({
             type="button"
             aria-label="Сбросить"
             onClick={clear}
-            className={`inline-flex shrink-0 items-center justify-center rounded-full bg-black text-white transition-opacity hover:opacity-80 ${
+            className={`inline-flex shrink-0 items-center justify-center rounded-full bg-white/20 text-white transition-opacity hover:bg-white/30 ${
               size === 'sm' ? 'h-4 w-4' : 'h-5 w-5'
             }`}
           >
@@ -731,10 +684,9 @@ function FinanceMultiDropdown({
       {useSheet ? (
         <MobileSheet
           open={open}
-          onClose={cancel}
+          onClose={() => setOpen(false)}
           title={ariaLabel ?? placeholder}
           container={sheetContainer}
-          footer={actions}
         >
           {searchField}
           {quickGroupsBlock}
@@ -764,7 +716,6 @@ function FinanceMultiDropdown({
               {searchField}
               {quickGroupsBlock}
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1">{optionsList(false)}</div>
-              {actions}
             </div>,
             document.body,
           )
@@ -3092,7 +3043,6 @@ function FinanceContractsCard({
   const navigate = useNavigate();
   const { promoBonusTotal } = usePromoBonusDemo();
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [extendNotice, setExtendNotice] = useState<FinanceContract | null>(null);
   const totals = contractsTotals();
 
   useEffect(() => {
@@ -3104,53 +3054,8 @@ function FinanceContractsCard({
       showTitle
       presentation={mobile ? 'sheet' : 'menu'}
       sheetContainer={sheetContainer}
-      onExtend={(contract) => setExtendNotice(contract)}
     />
   );
-
-  const extendBody = extendNotice ? (
-    <div className="rounded-2xl bg-white px-4 py-4">
-      <p className="mb-0 text-[15px] font-medium leading-snug text-gray-900">{contractFullName(extendNotice)}</p>
-      <p className="mb-0 mt-2 text-[15px] leading-snug text-gray-600">
-        Чтобы продлить контракт и вернуть остаток {formatFinanceMoney(extendNotice.balanceRub)} в работу, напишите своему
-        менеджеру.
-      </p>
-      <button
-        type="button"
-        onClick={() => setExtendNotice(null)}
-        className="mt-4 h-11 w-full rounded-xl bg-black text-[15px] font-semibold text-white"
-      >
-        Понятно
-      </button>
-    </div>
-  ) : null;
-
-  const extendSheet = mobile ? (
-    <MobileSheet
-      open={extendNotice != null}
-      onClose={() => setExtendNotice(null)}
-      title={t('extendContract')}
-      container={sheetContainer}
-    >
-      {extendBody}
-    </MobileSheet>
-  ) : extendNotice ? (
-    createPortal(
-      <div className="fixed inset-0 z-[300] flex items-center justify-center p-4">
-        <button
-          type="button"
-          aria-label={t('close')}
-          onClick={() => setExtendNotice(null)}
-          className="absolute inset-0 bg-black/40"
-        />
-        <div role="dialog" aria-label={t('extendContract')} className="relative w-full max-w-[420px] rounded-3xl bg-[#F6F6F8] p-2">
-          <p className="mb-0 px-3 pb-2 pt-2 text-[17px] font-semibold text-gray-900">{t('extendContract')}</p>
-          {extendBody}
-        </div>
-      </div>,
-      document.body,
-    )
-  ) : null;
 
   if (!mobile) {
     return (
@@ -3161,7 +3066,6 @@ function FinanceContractsCard({
         <div className="shrink-0">
           <FinancePromoBonusesCard />
         </div>
-        {extendSheet}
       </>
     );
   }
@@ -3211,7 +3115,6 @@ function FinanceContractsCard({
       >
         {panel}
       </MobileSheet>
-      {extendSheet}
     </>
   );
 }
@@ -4446,16 +4349,17 @@ function writeFinanceIphonePreview(on: boolean) {
   }
 }
 
-const FinancePage: React.FC = () => {
+const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
+  hideDemoControls = false,
+}) => {
   const { t, locale } = useFinanceLocale();
   void locale;
   const [mainTab] = useState<'my_money' | 'bonuses'>('my_money');
-  const [iphonePreview, setIphonePreview] = useState(readFinanceIphonePreview);
+  const [iphonePreview, setIphonePreview] = useState(() =>
+    hideDemoControls ? false : readFinanceIphonePreview(),
+  );
   const [simDemoOpen, setSimDemoOpen] = useState(false);
-  const [topUpSheetOpen, setTopUpSheetOpen] = useState(isFinanceTopUpSheetOpen);
   const mobile = iphonePreview;
-
-  useEffect(() => subscribeFinanceTopUpSheetOpen(setTopUpSheetOpen), []);
   const [phoneScreenEl, setPhoneScreenEl] = useState<HTMLDivElement | null>(null);
   const [phoneScrollEl, setPhoneScrollEl] = useState<HTMLDivElement | null>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -4523,8 +4427,6 @@ const FinancePage: React.FC = () => {
   const isCampaignTopups = historySection === 'campaigns' && campaignSubTab === 'campaign_topups';
   const isExpiredBonuses = historySection === 'bonuses';
   const isCampaigns = historySection === 'campaigns';
-  const showMediaBillingFilter = specialContractor && isExpenses && channels.includes('media');
-
   const setFinancePeriod = (next: FinancePeriod) => {
     setPeriod(next);
     setVisibleExpenseCount(EXPENSE_PAGE_SIZE);
@@ -4752,20 +4654,6 @@ const FinancePage: React.FC = () => {
     setSources([]);
     resetPaging();
   };
-
-  const sourceQuickGroups: FinanceMultiQuickGroup[] | undefined =
-    showMediaBillingFilter
-      ? [
-          {
-            label: '',
-            items: MEDIA_BILLINGS.map((id) => ({
-              id,
-              label: MEDIA_BILLING_LABEL[id],
-              values: expenseSourceOptions.filter((s) => CONTRACT_BY_SOURCE[s]?.mediaBilling === id),
-            })),
-          },
-        ]
-      : undefined;
 
   const expenseOp = (row: ExpenseRow): MobileOp => {
     const icon = EXPENSE_SOURCE_ICON[row.source as keyof typeof EXPENSE_SOURCE_ICON];
@@ -5094,7 +4982,6 @@ const FinancePage: React.FC = () => {
               sheetContainer={phoneScreenEl}
               aria-label={isCampaignTopups ? t('source') : t('chargeSource')}
               placeholder={t('allSources')}
-              quickGroups={sourceQuickGroups}
               values={sources}
               onChange={(next) => {
                 setSources(next);
@@ -5406,7 +5293,6 @@ const FinancePage: React.FC = () => {
                     <FinanceMultiDropdown
                       aria-label={isCampaignTopups ? t('source') : t('chargeSource')}
                       placeholder={t('allSources')}
-                      quickGroups={sourceQuickGroups}
                       values={sources}
                       onChange={(next) => {
                         setSources(next);
@@ -6057,29 +5943,33 @@ const FinancePage: React.FC = () => {
           {t('scenario')}
         </button>
       )}
-      <button
-        type="button"
-        onClick={toggleIphonePreview}
-        className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-900 shadow-[0_8px_24px_rgba(0,0,0,0.12)] transition-colors hover:bg-gray-50"
-        aria-pressed={iphonePreview}
-        aria-label={iphonePreview ? t('desktop') : t('iphone')}
-      >
-        {iphonePreview ? (
-          <Monitor className="h-4 w-4 text-gray-600" aria-hidden />
-        ) : (
-          <Smartphone className="h-4 w-4 text-gray-600" aria-hidden />
-        )}
-        {iphonePreview ? t('desktop') : t('iphone')}
-      </button>
-      <FinanceLocaleSwitcher presentation="pill" />
+      {hideDemoControls ? null : (
+        <>
+          <button
+            type="button"
+            onClick={toggleIphonePreview}
+            className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-900 shadow-[0_8px_24px_rgba(0,0,0,0.12)] transition-colors hover:bg-gray-50"
+            aria-pressed={iphonePreview}
+            aria-label={iphonePreview ? t('desktop') : t('iphone')}
+          >
+            {iphonePreview ? (
+              <Monitor className="h-4 w-4 text-gray-600" aria-hidden />
+            ) : (
+              <Smartphone className="h-4 w-4 text-gray-600" aria-hidden />
+            )}
+            {iphonePreview ? t('desktop') : t('iphone')}
+          </button>
+          <FinanceLocaleSwitcher presentation="pill" />
+        </>
+      )}
     </div>
   );
 
   return (
     <>
-      {topUpSheetOpen ? null : createPortal(previewControls, document.body)}
+      {createPortal(previewControls, document.body)}
 
-      {iphonePreview ? (
+      {iphonePreview && !hideDemoControls ? (
         <div className="flex min-h-[calc(100vh-4rem)] flex-col items-center justify-start bg-[#E8E8EC] px-4 py-8">
           <p className="mb-3 text-sm font-medium tabular-nums text-gray-600">
             {IPHONE_PREVIEW.label} · {IPHONE_PREVIEW.width} × {IPHONE_PREVIEW.height}

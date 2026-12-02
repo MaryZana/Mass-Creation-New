@@ -25,6 +25,8 @@ import {
   type BulkSearchBidItem,
 } from './BulkSearchBidModal';
 import { normalizeCpmBidRub } from '../utils/cpmBidRounding';
+import { matchesAnyMassSearchToken, parseMassSearchTokens } from '../utils/massSearch';
+import { MassSearchField, SearchFoundCount, SearchResultsEmpty } from './MassSearchField';
 import { useCpmBidRoundedAlert } from './CpmBidRoundedAlert';
 import { OverviewMiniWidgetsForCampaignsList } from '../pages/OverviewPage';
 import { DailyLimitInfoTooltip } from './DailyLimitInfoTooltip';
@@ -40,7 +42,13 @@ import {
   NotPromotedBonusCampaignBanner,
   NotPromotedBonusCampaignModal,
   CampaignsListBonusBanner,
+  CampaignsListSuggestedProductBanner,
+  CAMPAIGNS_LIST_SUGGESTED_PRODUCT_REASONS,
+  DEFAULT_CAMPAIGNS_LIST_BANNER_COLUMNS,
+  type CampaignsListBannerColumns,
   notPromotedV3BonusOffer,
+  type CampaignsListBonusBannerItem,
+  type CampaignsListSuggestedProductReason,
 } from './NotPromotedBonusCampaignOffer';
 import {
   BulkPaymentModelModal,
@@ -270,59 +278,135 @@ const Toast = ({ show, message, onClose, isSuccess = false, isError = false, dur
 
 const ToggleSwitch = ({ id, checked, onChange, disabled = false }: { id?: string; checked: boolean; onChange: (checked: boolean) => void, disabled?: boolean }) => ( <button id={id} role="switch" aria-checked={checked} onClick={() => !disabled && onChange(!checked)} disabled={disabled} className={`relative inline-flex h-4 w-7 flex-shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${ disabled ? 'cursor-not-allowed bg-gray-200' : 'cursor-pointer' } ${ checked ? (disabled ? 'bg-purple-300' : 'bg-purple-600') : 'bg-gray-300' }`} > <span aria-hidden="true" className={`pointer-events-none inline-block h-3 w-3 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${ checked ? 'translate-x-3' : 'translate-x-0' }`} /> </button> );
 
-const Pagination = ({ total, pageSize, current, onChange }: { total: number, pageSize: number, current: number, onChange: (page: number) => void }) => {
-    const totalPages = Math.ceil(total / pageSize);
-    if (totalPages <= 1) return null;
-    const handlePrev = () => { if (current > 1) onChange(current - 1); };
-    const handleNext = () => { if (current < totalPages) onChange(current + 1); };
+const LIST_PAGE_SIZE_OPTIONS = [10, 20, 30, 50] as const;
 
-    const items: (number | string)[] = [];
-    if (totalPages <= 7) {
-        for (let i = 1; i <= totalPages; i++) items.push(i);
-    } else {
-        items.push(1);
-        const left = Math.max(2, current - 1);
-        const right = Math.min(totalPages - 1, current + 1);
-        if (left > 2) items.push('…');
-        for (let i = left; i <= right; i++) items.push(i);
-        if (right < totalPages - 1) items.push('…');
-        items.push(totalPages);
-    }
+/** Пагинация списка: «Показать записей» + номера страниц (как в кабинете). */
+const Pagination = ({
+  total,
+  pageSize,
+  current,
+  onChange,
+  onPageSizeChange,
+}: {
+  total: number;
+  pageSize: number;
+  current: number;
+  onChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
+}) => {
+  const [pageSizeOpen, setPageSizeOpen] = useState(false);
+  const pageSizeMenuRef = useRef<HTMLDivElement>(null);
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const safeCurrent = Math.min(Math.max(1, current), totalPages);
 
-    return (
-      <div className="pagination-container">
-        <button
-          type="button"
-          onClick={handlePrev}
-          className={`pagination-item ${current === 1 ? 'disabled' : ''}`}
-          disabled={current === 1}
-          aria-label="Предыдущая страница"
-        >
-          &lt;
-        </button>
-        {items.map((item, index) => (
+  useEffect(() => {
+    if (!pageSizeOpen) return;
+    const onDoc = (e: MouseEvent) => {
+      if (!pageSizeMenuRef.current?.contains(e.target as Node)) {
+        setPageSizeOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDoc);
+    return () => document.removeEventListener('mousedown', onDoc);
+  }, [pageSizeOpen]);
+
+  if (total <= 0) return null;
+
+  const items: (number | string)[] = [];
+  if (totalPages <= 7) {
+    for (let i = 1; i <= totalPages; i++) items.push(i);
+  } else {
+    items.push(1);
+    const left = Math.max(2, safeCurrent - 1);
+    const right = Math.min(totalPages - 1, safeCurrent + 1);
+    if (left > 2) items.push('…');
+    for (let i = left; i <= right; i++) items.push(i);
+    if (right < totalPages - 1) items.push('…');
+    items.push(totalPages);
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-3 border-t border-gray-100 px-4 py-3 sm:px-6">
+      <div className="flex items-center gap-2 text-sm text-gray-700">
+        <span>Показать записей</span>
+        <div className="relative" ref={pageSizeMenuRef}>
           <button
-            key={`${item}-${index}`}
             type="button"
-            onClick={() => typeof item === 'number' && onChange(item)}
-            className={`pagination-item ${current === item ? 'active' : ''} ${typeof item !== 'number' ? 'disabled' : ''}`}
-            disabled={typeof item !== 'number'}
-            aria-current={current === item ? 'page' : undefined}
+            onClick={() => setPageSizeOpen((o) => !o)}
+            className="inline-flex min-w-[52px] items-center justify-between gap-1 rounded-lg border border-[#9A41FE] bg-white px-2.5 py-1.5 text-sm tabular-nums text-gray-600"
+            aria-expanded={pageSizeOpen}
+            aria-haspopup="listbox"
           >
-            {item}
+            {pageSize}
+            <ChevronDown
+              className={`h-3.5 w-3.5 text-gray-500 transition-transform ${pageSizeOpen ? 'rotate-180' : ''}`}
+            />
           </button>
-        ))}
-        <button
-          type="button"
-          onClick={handleNext}
-          className={`pagination-item ${current === totalPages ? 'disabled' : ''}`}
-          disabled={current === totalPages}
-          aria-label="Следующая страница"
-        >
-          &gt;
-        </button>
+          {pageSizeOpen ? (
+            <ul
+              role="listbox"
+              className="absolute bottom-full left-0 z-30 mb-1 min-w-full overflow-hidden rounded-lg border border-gray-200 bg-white py-1 shadow-lg"
+            >
+              {LIST_PAGE_SIZE_OPTIONS.map((n) => (
+                <li key={n} role="option" aria-selected={n === pageSize}>
+                  <button
+                    type="button"
+                    className={`w-full px-3 py-1.5 text-left text-sm tabular-nums ${
+                      n === pageSize
+                        ? 'bg-purple-50 font-medium text-purple-700'
+                        : 'text-gray-800 hover:bg-gray-50'
+                    }`}
+                    onClick={() => {
+                      onPageSizeChange(n);
+                      onChange(1);
+                      setPageSizeOpen(false);
+                    }}
+                  >
+                    {n}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
       </div>
-    );
+
+      {totalPages > 1 ? (
+        <div className="flex items-center gap-1">
+          {items.map((item, index) =>
+            typeof item === 'number' ? (
+              <button
+                key={`${item}-${index}`}
+                type="button"
+                onClick={() => onChange(item)}
+                className={`min-w-[32px] rounded-md px-2 py-1.5 text-sm tabular-nums ${
+                  safeCurrent === item
+                    ? 'bg-[#9A41FE] font-medium text-white'
+                    : 'text-gray-700 hover:bg-gray-100'
+                }`}
+                aria-current={safeCurrent === item ? 'page' : undefined}
+              >
+                {item}
+              </button>
+            ) : (
+              <span key={`e-${index}`} className="px-1 text-sm text-gray-400">
+                {item}
+              </span>
+            ),
+          )}
+          <button
+            type="button"
+            disabled={safeCurrent >= totalPages}
+            onClick={() => onChange(Math.min(totalPages, safeCurrent + 1))}
+            className="rounded-md px-2 py-1.5 text-sm text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+            aria-label="Следующая страница"
+          >
+            &gt;
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
 };
 
 interface SuccessPageProps {
@@ -336,6 +420,14 @@ interface SuccessPageProps {
   onNavigateToCreationWithProducts?: (
     items: { nmId: number; productName: string; imageUrl: string; category: string }[],
   ) => void;
+  /** Массовое создание: 1 товар + причина рекомендации, кампания уже собрана */
+  onNavigateToCreationWithSuggestedProduct?: (payload: {
+    nmId: number;
+    productName: string;
+    imageUrl: string;
+    category: string;
+    reason: CampaignsListSuggestedProductReason;
+  }) => void;
   /** Массовое создание с товарами «хорошая конверсия» (вариант 4) */
   onNavigateToCreationWithGrowingDemand?: () => void;
   /** Подтверждение модалки «Товары для скидки WB» на списке кампаний */
@@ -391,8 +483,8 @@ interface SuccessPageProps {
   /** Патчи данных кампаний с CPC-страницы (список при этом размонтирован) */
   campaignListPatches?: Record<number, CampaignListDataPatch>;
   onPersistCampaignListPatch?: (campaignId: number, data: CampaignListDataPatch) => void;
-  /** Урезанный доступ «Исследования → Промобонусы» */
-  researchAccess?: 'bonuses' | null;
+  /** Урезанный доступ «Исследования → Мультикарточка» */
+  researchAccess?: 'multicard' | null;
 }
 
 interface DisplayCampaign {
@@ -1397,12 +1489,12 @@ function formatProductCampaignTypeLabel(camp: ProductCampaign): string {
   return `${camp.type} · ${details}`;
 }
 
-/** Третья строка в блоке кампании в списке: «Единая» / «Ручная» (CPC и CPM). */
+/** Подпись режима ставки в колонке «Тип кампании»: «Единая» / «Ручная». */
 function listCampaignBidModeSubtitle(typeDetails?: string): string | null {
   const details = typeDetails?.trim();
   if (!details) return null;
-  if (/един/i.test(details)) return 'Единая ставка';
-  if (/ручн/i.test(details)) return 'Ручная ставка';
+  if (/един/i.test(details)) return 'Единая';
+  if (/ручн/i.test(details)) return 'Ручная';
   return null;
 }
 
@@ -3521,6 +3613,79 @@ function productMatchesConceptSearchQuery(product: ProductRow, rawQuery: string)
   );
 }
 
+/** Артикулы товара + ID кампаний — для массового поиска через `;` (по вхождению). */
+function productMassSearchIdCandidates(product: ProductRow): Array<string | number> {
+  const nmId = productRowNmId(product);
+  return [
+    product.article,
+    product.articleWb,
+    product.articleSeller,
+    nmId > 0 ? nmId : null,
+    ...product.campaigns.map((camp) => camp.campaignId),
+  ].filter((v): v is string | number => v != null && String(v).trim() !== '');
+}
+
+/** Полный набор кандидатов: ID/артикулы + названия (названия — только после списка с переносами). */
+function productMassSearchCandidates(product: ProductRow): Array<string | number> {
+  return [
+    ...productMassSearchIdCandidates(product),
+    product.id,
+    product.name,
+    ...product.campaigns.map((camp) => camp.name).filter(Boolean),
+  ].filter((v): v is string | number => v != null && String(v).trim() !== '');
+}
+
+function productMatchesMassSearchTokens(
+  product: ProductRow,
+  tokens: string[],
+  allowNames = false,
+): boolean {
+  // Массовый через `;`: артикулы, ID кампаний и названия — по вхождению
+  const candidates = allowNames
+    ? productMassSearchCandidates(product)
+    : productMassSearchIdCandidates(product);
+  return matchesAnyMassSearchToken(candidates, tokens, { allowNames });
+}
+
+function campaignMassSearchCandidates(
+  campaign: DisplayCampaign,
+  productTree: ProductRow[],
+): Array<string | number> {
+  const candidates: Array<string | number | null | undefined> = [
+    campaign.campaignId,
+    campaign.name,
+  ];
+  const productIds = new Set<string>([
+    ...(campaign.productIds ?? []),
+    ...(campaign.productId ? [campaign.productId] : []),
+  ]);
+  for (const id of productIds) {
+    candidates.push(id);
+  }
+  for (const product of productTree) {
+    if (!productIds.has(product.id)) continue;
+    candidates.push(
+      product.name,
+      product.article,
+      product.articleWb,
+      product.articleSeller,
+      productRowNmId(product) || null,
+    );
+  }
+  return candidates.filter((v): v is string | number => v != null && String(v).trim() !== '');
+}
+
+function campaignMatchesMassSearchTokens(
+  campaign: DisplayCampaign,
+  tokens: string[],
+  productTree: ProductRow[],
+  allowNames = false,
+): boolean {
+  return matchesAnyMassSearchToken(campaignMassSearchCandidates(campaign, productTree), tokens, {
+    allowNames,
+  });
+}
+
 /** На «Мультикарточках» при поиске показываем всю склейку, если совпал любой её товар (в рамках вкладки). */
 function expandConceptMulticardProductsForSearch(
   searchHits: ProductRow[],
@@ -4791,7 +4956,8 @@ function demoBidChasingPositionForCampaignId(campaignId: number): BidChasingPosi
 }
 
 function buildCampaignsAndProductTree(sources: ProductSource[]): { campaigns: DisplayCampaign[]; productTree: ProductRow[] } {
-  let campaignId = 1400000;
+  // Демо-ID из диапазона 20000000+ — удобно тестировать массовый поиск длинным списком
+  let campaignId = 20000000;
   const campaigns: DisplayCampaign[] = [];
   const productTree: ProductRow[] = [];
 
@@ -4814,7 +4980,7 @@ function buildCampaignsAndProductTree(sources: ProductSource[]): { campaigns: Di
       const spec = p.campaigns[i];
       const cid = campaignId++;
       const tag = (spec.campaignTags && spec.campaignTags[0]) || (p.tags && p.tags[0]) || '—';
-      const campName = `${articleWb} / ${articleSeller} / ${p.name} / ${tag}`;
+      const campName = `${articleWb}; ${articleSeller}; ${p.name}; ${tag}`;
       const bidChasingPosition =
         spec.type === 'CPC' ? demoBidChasingPositionForCampaignId(cid) : undefined;
       productCampaigns.push({
@@ -5070,7 +5236,7 @@ function buildAllCampaignsForProfile(profileId: ProfileId): DisplayCampaign[] {
     ...source,
     id: BUDGET_CONCEPT_DEMO_CAMPAIGN_LIST_ID,
     campaignId: BUDGET_CONCEPT_DEMO_CAMPAIGN_ID,
-    name: `${source.name} — концепт бюджета`,
+    name: `${source.name}; концепт бюджета`,
     isBonusCampaign: false,
     budgetConceptDemo: true,
     // Стартовый вид как на макете: «Настроить» для АП и дневного лимита
@@ -5092,7 +5258,7 @@ function buildAllCampaignsForProfile(profileId: ProfileId): DisplayCampaign[] {
           ...c,
           id: 'budget-range-concept-demo-cpc',
           campaignId: BUDGET_RANGE_CONCEPT_DEMO_CAMPAIGN_ID,
-          name: `${c.name} — единый бюджет`,
+          name: `${c.name}; единый бюджет`,
           isBonusCampaign: false,
           budgetConceptDemo: false,
           budgetRangeConceptDemo: true,
@@ -8635,6 +8801,7 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
     onClearLaunchResult, 
     onNavigateToCreation,
     onNavigateToCreationWithProducts,
+    onNavigateToCreationWithSuggestedProduct,
     onNavigateToCreationWithGrowingDemand,
     onConfirmWbDiscountPromote,
     onOpenUploadEditsModal,
@@ -8658,8 +8825,9 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
     onPersistCampaignListPatch,
     researchAccess = null,
 }) => {
-  const isBonusesResearchAccess = researchAccess === 'bonuses';
-  const hideMulticardTab = isBonusesResearchAccess;
+  const isMulticardResearchAccess = researchAccess === 'multicard';
+  /** В исследовании мультикарточки таб «Все товары» оставляем видимым */
+  const hideMulticardTab = false;
   const singleCampaignOnly = false;
   const { showCpmBidRoundedAlert, cpmBidRoundedAlertNode } = useCpmBidRoundedAlert();
   const {
@@ -8808,8 +8976,9 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
   }, [onRegisterUpdateFn]); // Removed handleUpdateCampaignData from dependencies to avoid infinite loop
 
   const [currentPage, setCurrentPage] = useState(1);
-  const CAMPAIGNS_PAGE_SIZE = 10;
-  const PRODUCTS_PAGINATION_MIN_ITEMS = 20;
+  const [campaignsPageSize, setCampaignsPageSize] = useState<number>(10);
+  const [productsPage, setProductsPage] = useState(1);
+  const [productsPageSize, setProductsPageSize] = useState<number>(10);
   const [isBudgetRefillModalOpen, setIsBudgetRefillModalOpen] = useState(false);
   const [selectedCampaignForRefill, setSelectedCampaignForRefill] = useState<DisplayCampaign | null>(null);
   const [isMassBudgetRefillModalOpen, setIsMassBudgetRefillModalOpen] = useState(false);
@@ -8865,7 +9034,14 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
         openBudgetStrategyModalForCampaign(fresh);
         return;
       }
+      const limit =
+        fresh.dailyLimit != null && fresh.dailyLimit > 0 ? String(fresh.dailyLimit) : '';
       setSelectedCampaignForRefill(fresh);
+      setBudgetStrategyDailyLimitValue(limit || String(DAILY_LIMIT_ABSOLUTE_MIN));
+      setBudgetStrategySavedDailyLimit(limit);
+      setBudgetStrategyCarryover(Boolean(limit));
+      setBudgetStrategySettings(createDefaultAdvancedDailyLimitSettings());
+      setBudgetStrategyAutoRefillOnRules(true);
       setIsDailyLimitModalOpen(true);
     },
     [allCampaigns, isBudgetRangeConceptCampaign, openBudgetStrategyModalForCampaign],
@@ -8919,6 +9095,40 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
   const [hasCampaignsScrollShadow, setHasCampaignsScrollShadow] = useState(false);
   const [hasProductsScrollShadow, setHasProductsScrollShadow] = useState(false);
 
+  const [campaignsTableEl, setCampaignsTableEl] = useState<HTMLTableElement | null>(null);
+  const [campaignsBannerColumns, setCampaignsBannerColumns] = useState<CampaignsListBannerColumns>(
+    DEFAULT_CAMPAIGNS_LIST_BANNER_COLUMNS,
+  );
+  useEffect(() => {
+    if (!campaignsTableEl) return;
+    const measure = () => {
+      const tableLeft = campaignsTableEl.getBoundingClientRect().left;
+      const leftOf = (col: string) => {
+        const th = campaignsTableEl.querySelector<HTMLElement>(`th[data-campaigns-col="${col}"]`);
+        return th ? Math.round(th.getBoundingClientRect().left - tableLeft) : null;
+      };
+      const typeLeft = leftOf('type');
+      const budgetLeft = leftOf('budget');
+      const dailyLimitLeft = leftOf('dailyLimit');
+      const autobidderLeft = leftOf('autobidder');
+      if (typeLeft === null || budgetLeft === null || dailyLimitLeft === null || autobidderLeft === null) {
+        return;
+      }
+      setCampaignsBannerColumns((prev) =>
+        prev.typeLeft === typeLeft &&
+        prev.budgetLeft === budgetLeft &&
+        prev.dailyLimitLeft === dailyLimitLeft &&
+        prev.autobidderLeft === autobidderLeft
+          ? prev
+          : { typeLeft, budgetLeft, dailyLimitLeft, autobidderLeft },
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(campaignsTableEl);
+    return () => observer.disconnect();
+  }, [campaignsTableEl]);
+
   const [isProductsPromoModalOpen, setIsProductsPromoModalOpen] = useState(false);
   const [dismissedNotPromotedBonusBannerIds, setDismissedNotPromotedBonusBannerIds] = useState<
     Set<string>
@@ -8938,6 +9148,49 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
     return saved === 'bonus' || saved === 'regular' ? saved : null;
   });
   const [dismissedCampaignsBonusBanner, setDismissedCampaignsBonusBanner] = useState(false);
+  const [dismissedCampaignsSuggestedBanner, setDismissedCampaignsSuggestedBanner] = useState(false);
+  const campaignsListSuggestedProduct = profileProductTree[1] ?? profileProductTree[0] ?? null;
+  const campaignsListSuggestedReason = CAMPAIGNS_LIST_SUGGESTED_PRODUCT_REASONS[0];
+  const campaignsListBonusExtras = useMemo((): CampaignsListBonusBannerItem[] => {
+    const primary = profileProductTree[0];
+    if (!primary) return [];
+    return profileProductTree
+      .filter((p) => p.id !== primary.id)
+      .slice(0, 3)
+      .map((product, index) => ({
+        id: product.id,
+        image: product.image,
+        title: `${product.articleWb} / ${product.articleSeller} / ${product.name}`,
+        bonusLabel: index === 0 ? '5 000 B' : '3 000 B',
+        expiryLabel: 'До 22 марта',
+        stackCount: index === 0 ? 4 : 2,
+      }));
+  }, [profileProductTree]);
+
+  const openSuggestedProductCampaign = useCallback(
+    (payload: {
+      nmId: number;
+      productName: string;
+      imageUrl: string;
+      category: string;
+      reason: CampaignsListSuggestedProductReason;
+    }) => {
+      if (onNavigateToCreationWithSuggestedProduct) {
+        onNavigateToCreationWithSuggestedProduct(payload);
+        return;
+      }
+      if (onNavigateToCreationWithProducts) {
+        onNavigateToCreationWithProducts([payload]);
+        return;
+      }
+      onNavigateToCreation();
+    },
+    [
+      onNavigateToCreationWithSuggestedProduct,
+      onNavigateToCreationWithProducts,
+      onNavigateToCreation,
+    ],
+  );
 
   const [isProductsColumnSettingsOpen, setIsProductsColumnSettingsOpen] = useState(false);
   const [productsColumnVisibility, setProductsColumnVisibility] = useState<Record<string, boolean>>(
@@ -9196,7 +9449,30 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
     useState<BonusNotificationCardVariant>(1);
   const [showMoreViewsPromoCard, setShowMoreViewsPromoCard] = useState(true);
   // Поиск: по названию товара, названию кампании, артикулу товара, ID кампании
+  // searchInput — черновик в поле; searchQuery — применённый фильтр (в mass-режиме — по кнопке «Найти»)
+  const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [massSearchMode, setMassSearchMode] = useState(false);
+  /** Массово по названию — только если список вставили с переносами строк. */
+  const [massSearchAllowNames, setMassSearchAllowNames] = useState(false);
+  const handleMassSearchModeChange = (enabled: boolean, options?: { allowNames?: boolean }) => {
+    setMassSearchMode(enabled);
+    setMassSearchAllowNames(Boolean(enabled && options?.allowNames));
+  };
+  /** Массовый поиск: без пагинации, результаты по всему списку. */
+  const massSearchHidesPagination = massSearchMode && searchQuery.trim().length > 0;
+
+  const handleSearchApply = useCallback((value: string) => {
+    setSearchQuery(value);
+    setCurrentPage(1);
+    setProductsPage(1);
+  }, []);
+
+  useEffect(() => {
+    if (!massSearchHidesPagination) return;
+    setCurrentPage(1);
+    setProductsPage(1);
+  }, [massSearchHidesPagination]);
 
   const isCampaignsPage = location.pathname === '/campaigns';
   const insightFilterCtx = useCampaignsInsightFilterOptional();
@@ -9557,12 +9833,34 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
     onRegisterBulkSearchBidOpener(openBulkSearchBidForSelection);
   }, [onRegisterBulkSearchBidOpener, openBulkSearchBidForSelection]);
 
+  /** Предсобранная кампания из баннера: ещё не создана, но её настройки можно открыть. */
+  const suggestedDraftCampaign = useMemo((): DisplayCampaign | null => {
+    const template = allCampaigns.find((c) => c.type === 'CPC');
+    if (!template || !campaignsListSuggestedProduct) return null;
+    return {
+      ...template,
+      id: 'suggested-draft',
+      campaignId: 0,
+      name: campaignsListSuggestedProduct.name,
+      productId: campaignsListSuggestedProduct.id,
+      productIds: [campaignsListSuggestedProduct.id],
+      remainingBudget: 3000,
+      dailyLimit: null,
+      scheduledDailyLimit: null,
+      dynamicDailyLimit: false,
+      bidChasingPosition: undefined,
+      bidChasingProductIds: [],
+      bidChasingByProduct: {},
+    } as DisplayCampaign;
+  }, [allCampaigns, campaignsListSuggestedProduct]);
+
   const campaignBulkAutobidderScopeCampaigns = useMemo(() => {
     const scopeIds = autobidderScopeIds ?? selectedCampaigns;
     const idSet = new Set(scopeIds);
     const allowedType = campaignBulkAutobidderModel ?? 'CPC';
-    return allCampaigns.filter((c) => idSet.has(c.id) && c.type === allowedType);
-  }, [allCampaigns, selectedCampaigns, autobidderScopeIds, campaignBulkAutobidderModel]);
+    const pool = suggestedDraftCampaign ? [...allCampaigns, suggestedDraftCampaign] : allCampaigns;
+    return pool.filter((c) => idSet.has(c.id) && c.type === allowedType);
+  }, [allCampaigns, selectedCampaigns, autobidderScopeIds, campaignBulkAutobidderModel, suggestedDraftCampaign]);
 
   const campaignBulkAutobidderProducts = useMemo((): BidChasingModalProduct[] => {
     const seen = new Set<string>();
@@ -9771,7 +10069,9 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
     setExpandedProductIds(new Set());
     setProductTagsOverride({});
     setProductCampaignStatusOverride({});
+    setSearchInput('');
     setSearchQuery('');
+    handleMassSearchModeChange(false);
     setWidgets2Closed(new Set());
   }, [profileId, onSelectionChange, campaignListPatches]);
 
@@ -10011,10 +10311,23 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
       filtered = [...(case1 ? [case1] : []), ...(case2 ? [case2] : []), ...rest];
     }
 
-    // Поиск на вкладке «Кампании»: только по названию кампании и ID кампании
+    // Поиск на вкладке «Кампании»: название/ID; в mass-режиме — список ID РК и НМ по всем страницам
     if (searchQuery.trim()) {
-      const q = searchQuery.trim().toLowerCase();
-      filtered = filtered.filter((c) => (c.name && c.name.toLowerCase().includes(q)) || String(c.campaignId).toLowerCase().includes(q));
+      if (massSearchMode) {
+        const tokens = parseMassSearchTokens(searchQuery);
+        if (tokens.length > 0) {
+          filtered = filtered.filter((c) =>
+            campaignMatchesMassSearchTokens(c, tokens, profileProductTree, massSearchAllowNames),
+          );
+        }
+      } else {
+        const q = searchQuery.trim().toLowerCase();
+        filtered = filtered.filter(
+          (c) =>
+            (c.name && c.name.toLowerCase().includes(q)) ||
+            String(c.campaignId).toLowerCase().includes(q),
+        );
+      }
     }
 
     const prebuiltTop = allCampaigns.filter((c) => c.id === PREBUILT_SINGLE_PRODUCT_CPC_CAMPAIGN_ID);
@@ -10038,6 +10351,9 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
     failedFilterIds,
     productTagsOverride,
     searchQuery,
+    massSearchMode,
+    massSearchAllowNames,
+    profileProductTree,
     insightFilter,
   ]);
 
@@ -10145,12 +10461,19 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
     listTab,
   ]);
 
-  // Поиск по товарам: по названию товара, артикулу, артикулу WB, артикулу продавца, названию кампании, ID кампании
+  // Поиск по товарам: название/артикул/кампания; в mass-режиме — список ID РК и НМ по всему списку
   const filteredProductsBySearch = useMemo(() => {
     if (!searchQuery.trim()) return filteredProducts;
+    if (massSearchMode) {
+      const tokens = parseMassSearchTokens(searchQuery);
+      if (tokens.length === 0) return filteredProducts;
+      return filteredProducts.filter((product) =>
+        productMatchesMassSearchTokens(product, tokens, massSearchAllowNames),
+      );
+    }
     const q = searchQuery.trim();
     return filteredProducts.filter((product) => productMatchesConceptSearchQuery(product, q));
-  }, [filteredProducts, searchQuery]);
+  }, [filteredProducts, searchQuery, massSearchMode, massSearchAllowNames]);
 
   const productsForTableWithoutSearch = useMemo(() => {
     if (isProductPromotionConceptPage && listTab === 'products') {
@@ -10405,6 +10728,16 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
     if (!conceptAllProductsPickTab) return new Set<string>();
     return buildConceptMulticardTabDemoNotPromotedProductIds(conceptAllTabTableRows);
   }, [conceptAllProductsPickTab, conceptAllTabTableRows]);
+
+  const productsTablePageOffset = massSearchHidesPagination
+    ? 0
+    : (productsPage - 1) * productsPageSize;
+  const paginatedConceptAllTabTableRows = massSearchHidesPagination
+    ? conceptAllTabTableRows
+    : conceptAllTabTableRows.slice(
+        productsTablePageOffset,
+        productsTablePageOffset + productsPageSize,
+      );
 
   const handleProductStatColumnSort = (label: ConceptNotPromotedProductSortKey) => {
     setProductStatSort((prev) => {
@@ -10773,10 +11106,12 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
     setProductBidBulkModalKind(null);
   };
 
-  const paginatedCampaigns = campaigns.slice(
-    (currentPage - 1) * CAMPAIGNS_PAGE_SIZE,
-    currentPage * CAMPAIGNS_PAGE_SIZE
-  );
+  const paginatedCampaigns = massSearchHidesPagination
+    ? campaigns
+    : campaigns.slice(
+        (currentPage - 1) * campaignsPageSize,
+        currentPage * campaignsPageSize,
+      );
 
   const openListCpcCampaign = useCallback(
     (c: DisplayCampaign) => {
@@ -11485,23 +11820,23 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
                 singleCampaignOnly={singleCampaignOnly}
               />
 
-              <div className="relative min-w-[200px] flex-1">
-                <Search
-                  className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#767386] pointer-events-none shrink-0"
-                  aria-hidden
-                />
-                <input
-                  type="text"
-                  placeholder={
-                    listTab === 'campaigns'
-                      ? 'Поиск по ID кампании или названию'
-                      : 'Поиск по товару, артикулу или кампании'
-                  }
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="h-11 w-full rounded-[10px] border border-[#e3e4ea] bg-white pl-10 pr-3 text-sm text-gray-900 placeholder:text-[#767386] focus:border-[#9a41fe] focus:outline-none focus:ring-1 focus:ring-[#9a41fe]"
-                />
-              </div>
+              <MassSearchField
+                value={searchInput}
+                onChange={setSearchInput}
+                onApply={handleSearchApply}
+                massMode={massSearchMode}
+                onMassModeChange={handleMassSearchModeChange}
+                placeholder={
+                  listTab === 'campaigns'
+                    ? 'Поиск по ID кампании или названию'
+                    : 'Поиск по товару, артикулу или кампании'
+                }
+                massPlaceholder={
+                  listTab === 'campaigns'
+                    ? 'Введите ID или название через точку с запятой'
+                    : 'Введите артикулы или названия через точку с запятой'
+                }
+              />
 
               <div className="flex shrink-0 flex-wrap items-center gap-2 sm:gap-3">
                 <DateFilter defaultLabel="22.02.2020 — 22.02.2020" variant="toolbar" />
@@ -11702,23 +12037,23 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
 
               <DateFilter defaultLabel="22.02.2020 — 22.02.2020" variant="toolbar" />
 
-              <div className="relative min-w-[200px] flex-1">
-                  <Search
-                    className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#767386] pointer-events-none shrink-0"
-                    aria-hidden
-                  />
-                  <input
-                    type="text"
-                    placeholder={
-                      listTab === 'campaigns'
-                        ? 'Поиск по ID кампании или названию'
-                        : 'Поиск по товару, артикулу или кампании'
-                    }
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="h-11 w-full rounded-[10px] border border-[#e3e4ea] bg-white pl-10 pr-3 text-sm text-gray-900 placeholder:text-[#767386] focus:border-[#9a41fe] focus:outline-none focus:ring-1 focus:ring-[#9a41fe]"
-                  />
-                </div>
+              <MassSearchField
+                value={searchInput}
+                onChange={setSearchInput}
+                onApply={handleSearchApply}
+                massMode={massSearchMode}
+                onMassModeChange={handleMassSearchModeChange}
+                placeholder={
+                  listTab === 'campaigns'
+                    ? 'Поиск по ID кампании или названию'
+                    : 'Поиск по товару, артикулу или кампании'
+                }
+                massPlaceholder={
+                  listTab === 'campaigns'
+                    ? 'Введите ID или название через точку с запятой'
+                    : 'Введите артикулы или названия через точку с запятой'
+                }
+              />
 
               {(listTab !== 'products' || isCampaignsWidgetsV1OnlyPage) && (
                 <div className="flex shrink-0 flex-wrap items-center gap-2 sm:gap-3">
@@ -11994,23 +12329,23 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
                 singleCampaignOnly={singleCampaignOnly}
               />
 
-              <div className="relative min-w-[200px] flex-1">
-                <Search
-                  className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#767386] pointer-events-none shrink-0"
-                  aria-hidden
-                />
-                <input
-                  type="text"
-                  placeholder={
-                    listTab === 'campaigns'
-                      ? 'Поиск по ID кампании или названию'
-                      : 'Поиск по товару, артикулу или кампании'
-                  }
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="h-11 w-full rounded-[10px] border border-[#e3e4ea] bg-white pl-10 pr-3 text-sm text-gray-900 placeholder:text-[#767386] focus:border-[#9a41fe] focus:outline-none focus:ring-1 focus:ring-[#9a41fe]"
-                />
-              </div>
+              <MassSearchField
+                value={searchInput}
+                onChange={setSearchInput}
+                onApply={handleSearchApply}
+                massMode={massSearchMode}
+                onMassModeChange={handleMassSearchModeChange}
+                placeholder={
+                  listTab === 'campaigns'
+                    ? 'Поиск по ID кампании или названию'
+                    : 'Поиск по товару, артикулу или кампании'
+                }
+                massPlaceholder={
+                  listTab === 'campaigns'
+                    ? 'Введите ID или название через точку с запятой'
+                    : 'Введите артикулы или названия через точку с запятой'
+                }
+              />
 
               <div className="flex shrink-0 flex-wrap items-center gap-2 sm:gap-3">
                 <DateFilter defaultLabel="22.02.2020 — 22.02.2020" variant="toolbar" />
@@ -12137,20 +12472,16 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
                 />
               </div>
               <div className="flex flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
-                <div className="relative min-w-[200px] flex-1">
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="ID или название кампании"
-                    aria-label="Поиск по ID кампании или названию"
-                    className="h-11 w-full rounded-[10px] border border-[#e3e4ea] bg-white py-0 pl-3 pr-10 text-sm text-gray-900 placeholder:text-[#767386] focus:border-[#9a41fe] focus:outline-none focus:ring-1 focus:ring-[#9a41fe]"
-                  />
-                  <Search
-                    className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#767386]"
-                    aria-hidden
-                  />
-                </div>
+                <MassSearchField
+                  value={searchInput}
+                  onChange={setSearchInput}
+                  onApply={handleSearchApply}
+                  massMode={massSearchMode}
+                  onMassModeChange={handleMassSearchModeChange}
+                  placeholder="ID или название кампании"
+                  massPlaceholder="Введите ID или название через точку с запятой"
+                  ariaLabel="Поиск по ID кампании или названию"
+                />
                 <div className={`relative shrink-0 ${isFilterDropdownOpen ? 'z-[50]' : ''}`}>
                   <button
                     type="button"
@@ -12369,6 +12700,11 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
               </div>
             </div>
           )}
+          {searchQuery.trim() ? (
+            <div className="border-b border-gray-100 px-4 py-2 sm:px-6">
+              <SearchFoundCount count={campaigns.length} kind="campaigns" />
+            </div>
+          ) : null}
           <div
             className="relative overflow-x-auto [container-type:inline-size]"
             onScroll={(e) => {
@@ -12377,7 +12713,7 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
             }}
           >
               {/* Тень между закреплёнными колонками и прокручиваемыми данными */}
-              <table className="relative w-full text-sm min-w-[1860px]">
+              <table ref={setCampaignsTableEl} className="relative w-full text-sm min-w-[2020px]">
                   <thead
                     className={`font-medium ${
                       isProductPromotionConceptPage
@@ -12419,19 +12755,33 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
                               </div>
                             )}
                             </th>
-                          <th className="p-4 text-left font-medium">
+                          <th
+                            data-campaigns-col="type"
+                            className="w-[160px] min-w-[160px] p-4 text-left font-medium"
+                          >
+                            <div className="flex items-center gap-1">
+                              Тип кампании
+                              {!isProductPromotionConceptPage ? (
+                                <HelpCircle className="w-4 h-4" />
+                              ) : null}
+                            </div>
+                          </th>
+                          <th data-campaigns-col="budget" className="p-4 text-left font-medium">
                             <div className="flex items-center gap-1">
                               Остаток бюджета
                               {!isProductPromotionConceptPage ? <HelpCircle className="w-4 h-4" /> : null}
                             </div>
                           </th>
-                          <th className="p-4 text-left font-medium">
+                          <th data-campaigns-col="dailyLimit" className="p-4 text-left font-medium">
                             <div className="flex items-center gap-1">
                               Дневной лимит
                               {!isProductPromotionConceptPage ? <HelpCircle className="w-4 h-4" /> : null}
                             </div>
                           </th>
-                          <th className="w-[180px] min-w-[180px] p-4 text-left font-medium">
+                          <th
+                            data-campaigns-col="autobidder"
+                            className="w-[180px] min-w-[180px] p-4 text-left font-medium"
+                          >
                             <div className="flex items-center gap-1">
                               Автобиддер
                               {!isProductPromotionConceptPage ? <HelpCircle className="w-4 h-4" /> : null}
@@ -12471,19 +12821,75 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
                       </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                      {!dismissedCampaignsBonusBanner && profileProductTree[0] ? (
+                      {!isMulticardResearchAccess &&
+                      !dismissedCampaignsSuggestedBanner &&
+                      campaignsListSuggestedProduct ? (
+                        <tr className="hover:bg-transparent">
+                          <td colSpan={32} className="p-0">
+                            <div className="sticky left-0 z-[1] box-border w-[100cqw] max-w-[100cqw] px-4 py-3">
+                              <CampaignsListSuggestedProductBanner
+                                image={campaignsListSuggestedProduct.image}
+                                title={`${campaignsListSuggestedProduct.articleWb} / ${campaignsListSuggestedProduct.articleSeller} / ${campaignsListSuggestedProduct.name}`}
+                                reason={campaignsListSuggestedReason}
+                                columns={campaignsBannerColumns}
+                                onOpenCampaign={() => {
+                                  const nmId = Number(campaignsListSuggestedProduct.articleWb);
+                                  openSuggestedProductCampaign({
+                                    nmId: Number.isFinite(nmId)
+                                      ? nmId
+                                      : Number(campaignsListSuggestedProduct.id) || 0,
+                                    productName: campaignsListSuggestedProduct.name,
+                                    imageUrl: campaignsListSuggestedProduct.image,
+                                    category: campaignsListSuggestedProduct.category || 'Товары',
+                                    reason: campaignsListSuggestedReason,
+                                  });
+                                }}
+                                onLaunchCampaign={() => {
+                                  setProductBulkNotice(
+                                    `Кампания «${campaignsListSuggestedProduct.name}» запущена`,
+                                  );
+                                }}
+                                onOpenDailyLimit={() => {
+                                  if (suggestedDraftCampaign) openDailyLimitModalForCampaign(suggestedDraftCampaign);
+                                }}
+                                onOpenAutobidder={() => {
+                                  if (suggestedDraftCampaign) openCampaignAutobidderForCampaign(suggestedDraftCampaign);
+                                }}
+                                onDismiss={() => setDismissedCampaignsSuggestedBanner(true)}
+                              />
+                            </div>
+                          </td>
+                        </tr>
+                      ) : null}
+                      {!isMulticardResearchAccess &&
+                      !dismissedCampaignsBonusBanner &&
+                      profileProductTree[0] ? (
                         <tr className="hover:bg-transparent">
                           <td colSpan={32} className="p-0">
                             <div className="sticky left-0 z-[1] box-border w-[100cqw] max-w-[100cqw] px-4 py-3">
                               <CampaignsListBonusBanner
                                 image={profileProductTree[0].image}
                                 title={`${profileProductTree[0].articleWb} / ${profileProductTree[0].articleSeller} / ${profileProductTree[0].name}`}
+                                extras={campaignsListBonusExtras}
+                                columns={campaignsBannerColumns}
                                 onOpenCampaign={() =>
                                   setNotPromotedBonusModalProducts([profileProductTree[0]])
                                 }
+                                onOpenExtraCampaign={(item) => {
+                                  const product = profileProductTree.find((p) => p.id === item.id);
+                                  if (product) setNotPromotedBonusModalProducts([product]);
+                                  else setNotPromotedBonusModalProducts([profileProductTree[0]]);
+                                }}
                                 onDismiss={() => setDismissedCampaignsBonusBanner(true)}
                               />
                             </div>
+                          </td>
+                        </tr>
+                      ) : null}
+                      {paginatedCampaigns.length === 0 && searchQuery.trim() ? (
+                        <tr>
+                          <td colSpan={32} className="p-0">
+                            <SearchResultsEmpty massMode={massSearchMode} kind="ids" />
                           </td>
                         </tr>
                       ) : null}
@@ -12555,19 +12961,27 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
                                                   </div>
                                               ))}
                                           </div>
-                                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-gray-500">
-                                            <span className="text-sm font-semibold text-gray-900">{c.type}</span>
-                                            {c.typeIcons.map((icon, i) => (
-                                              <span key={i} className="rounded bg-gray-100 p-1">
-                                                {icon}
-                                              </span>
-                                            ))}
-                                            {campaignBidModeSubtitle ? (
-                                              <span>{campaignBidModeSubtitle}</span>
-                                            ) : null}
-                                          </div>
                                       </div>
                                   </div>
+                              </td>
+                              <td className="w-[160px] min-w-[160px] p-4 align-top">
+                                <div className="flex flex-col items-start">
+                                  <div className="text-sm font-semibold leading-5 text-gray-900">
+                                    {c.type}
+                                  </div>
+                                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                    {campaignBidModeSubtitle ? (
+                                      <span className="rounded-md bg-gray-200 px-1.5 py-0.5 text-xs font-medium text-gray-700">
+                                        {campaignBidModeSubtitle}
+                                      </span>
+                                    ) : null}
+                                    {c.typeIcons.map((icon, i) => (
+                                      <span key={i} className="inline-flex rounded-md bg-gray-100 p-1">
+                                        {icon}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
                               </td>
                               <td className="p-4" onClick={(e) => e.stopPropagation()}>
                                   <div className="relative inline-flex items-center group" onClick={(e) => e.stopPropagation()}>
@@ -12662,12 +13076,15 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
                   </tbody>
               </table>
           </div>
-          <Pagination
+          {!massSearchHidesPagination ? (
+            <Pagination
               total={campaigns.length}
-              pageSize={CAMPAIGNS_PAGE_SIZE}
+              pageSize={campaignsPageSize}
               current={currentPage}
               onChange={setCurrentPage}
-          />
+              onPageSizeChange={setCampaignsPageSize}
+            />
+          ) : null}
           </div>
       </div>
 
@@ -12844,20 +13261,17 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
-                  <div className="relative min-w-[200px] flex-1">
-                    <input
-                      type="search"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Поиск по товару, артикулу или кампании"
-                      aria-label="Поиск по товару, артикулу или кампании"
-                      className="h-11 w-full rounded-[10px] border border-[#e3e4ea] bg-white py-0 pl-3 pr-10 text-sm text-gray-900 placeholder:text-[#767386] focus:border-[#9a41fe] focus:outline-none focus:ring-1 focus:ring-[#9a41fe]"
-                    />
-                    <Search
-                      className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#767386]"
-                      aria-hidden
-                    />
-                  </div>
+                  <MassSearchField
+                    value={searchInput}
+                    onChange={setSearchInput}
+                    onApply={handleSearchApply}
+                    massMode={massSearchMode}
+                    onMassModeChange={handleMassSearchModeChange}
+                    placeholder="Поиск по товару, артикулу или кампании"
+                    massPlaceholder="Введите артикулы или названия через точку с запятой"
+                    smartPlaceholder="Название, список артикулов или ID кампаний"
+                    ariaLabel="Поиск по товару, артикулу или кампании"
+                  />
                   <div className={`relative shrink-0 ${isFilterDropdownOpen ? 'z-[50]' : ''}`}>
                     <button
                       type="button"
@@ -13037,6 +13451,11 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
               </div>
             ) : null}
 
+            {searchQuery.trim() ? (
+              <div className="border-b border-gray-100 px-4 py-2 sm:px-6">
+                <SearchFoundCount count={productsForTable.length} kind="products" />
+              </div>
+            ) : null}
             <div
               className="relative z-0 overflow-x-auto [container-type:inline-size]"
               onScroll={(e) => {
@@ -13356,7 +13775,15 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {conceptAllTabTableRows.map((tableRow, listRowIndex) => {
+                  {conceptAllTabTableRows.length === 0 && searchQuery.trim() ? (
+                    <tr>
+                      <td colSpan={32} className="p-0">
+                        <SearchResultsEmpty massMode={massSearchMode} kind="articles" />
+                      </td>
+                    </tr>
+                  ) : null}
+                  {paginatedConceptAllTabTableRows.map((tableRow, pageRowIndex) => {
+                    const listRowIndex = productsTablePageOffset + pageRowIndex;
                     const {
                       product,
                       multicardRail,
@@ -14284,20 +14711,14 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
                 </tbody>
               </table>
             </div>
-            {productsForTable.length >= PRODUCTS_PAGINATION_MIN_ITEMS ? (
-              <div className="flex items-center justify-start px-4 py-3 border-t border-gray-100">
-                <div className="flex items-center gap-1">
-                  <button className="px-2.5 py-1.5 text-sm text-gray-600 hover:bg-gray-100 rounded">‹</button>
-                  <button className="px-2.5 py-1.5 text-sm bg-purple-600 text-white rounded font-medium">1</button>
-                  <span className="px-1 text-gray-400">...</span>
-                  <button className="px-2.5 py-1.5 text-sm text-gray-600 hover:bg-gray-100 rounded">5</button>
-                  <button className="px-2.5 py-1.5 text-sm text-gray-600 hover:bg-gray-100 rounded">6</button>
-                  <button className="px-2.5 py-1.5 text-sm text-gray-600 hover:bg-gray-100 rounded">7</button>
-                  <span className="px-1 text-gray-400">...</span>
-                  <button className="px-2.5 py-1.5 text-sm text-gray-600 hover:bg-gray-100 rounded">134</button>
-                  <button className="px-2.5 py-1.5 text-sm text-gray-600 hover:bg-gray-100 rounded">›</button>
-                </div>
-              </div>
+            {!massSearchHidesPagination ? (
+              <Pagination
+                total={conceptAllTabTableRows.length}
+                pageSize={productsPageSize}
+                current={productsPage}
+                onChange={setProductsPage}
+                onPageSizeChange={setProductsPageSize}
+              />
             ) : null}
           </div>
 
@@ -14477,50 +14898,117 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
           setProductBulkNotice('Автобиддер настроен');
         }}
       />
-      {isDailyLimitModalOpen && dailyLimitModalCampaign && (
-        <DailyLimitModal
+      {isDailyLimitModalOpen && dailyLimitModalCampaign && !isBudgetRangeConceptCampaign(dailyLimitModalCampaign) ? (
+        <AdvancedDailyLimitModal
+          dailyLimitOnly
+          conditionRuleBuilder
+          allowLimitAboveBudget
           isOpen={isDailyLimitModalOpen}
           onClose={() => {
             setIsDailyLimitModalOpen(false);
             setSelectedCampaignForRefill(null);
           }}
-          currentBudget={dailyLimitModalCampaign.remainingBudget || 0}
-          dailyLimit={dailyLimitModalCampaign.dailyLimit || null}
-          maxCpcBidRub={listCampaignMaxCpcBidRub(dailyLimitModalCampaign)}
-          onLimitAboveBudget={(requestedLimit, shortfall) => {
-            setLimitShortfallNotification({ requestedLimit, shortfall });
+          isDailyLimitEnabled={Boolean(budgetStrategySavedDailyLimit)}
+          onEnableDailyLimit={() => {
+            const next = String(DAILY_LIMIT_ABSOLUTE_MIN);
+            setBudgetStrategyDailyLimitValue(next);
+            setBudgetStrategySavedDailyLimit(next);
+            setBudgetStrategyCarryover(true);
           }}
-          onDailyLimitChange={(limit, isScheduled = false) => {
-            if (dailyLimitModalCampaign) {
-              const patch =
-                limit === null
-                  ? {
-                      dailyLimit: null as null,
-                      scheduledDailyLimit: null as null,
-                      dynamicDailyLimit: false,
-                    }
-                  : isScheduled
-                    ? { scheduledDailyLimit: limit }
-                    : { dailyLimit: limit, scheduledDailyLimit: null as null };
-              onPersistCampaignListPatch?.(dailyLimitModalCampaign.campaignId, patch);
-              setAllCampaigns(prev => prev.map(c => {
-                if (c.id === dailyLimitModalCampaign.id) {
-                  if (limit === null) {
-                    return { ...c, dailyLimit: null, scheduledDailyLimit: null, dynamicDailyLimit: false };
-                  }
-                  if (isScheduled) {
-                    // Запланированный лимит на новый день
-                    return { ...c, scheduledDailyLimit: limit };
-                  }
-                  // Обычное сохранение лимита (применяется сразу)
-                  return { ...c, dailyLimit: limit, scheduledDailyLimit: null };
-                }
-                return c;
-              }));
+          onDisableDailyLimit={() => {
+            setBudgetStrategyDailyLimitValue('');
+            setBudgetStrategySavedDailyLimit('');
+            setBudgetStrategyCarryover(false);
+            setBudgetStrategySettings(createDefaultAdvancedDailyLimitSettings());
+            const patch = {
+              dailyLimit: null as null,
+              scheduledDailyLimit: null as null,
+              dynamicDailyLimit: false,
+            };
+            onPersistCampaignListPatch?.(dailyLimitModalCampaign.campaignId, patch);
+            setAllCampaigns((prev) =>
+              prev.map((c) =>
+                c.id === dailyLimitModalCampaign.id
+                  ? { ...c, dailyLimit: null, scheduledDailyLimit: null, dynamicDailyLimit: false }
+                  : c,
+              ),
+            );
+            setIsDailyLimitModalOpen(false);
+            setSelectedCampaignForRefill(null);
+            setProductBulkNotice('Дневной лимит отключен');
+          }}
+          dailyLimitValue={budgetStrategyDailyLimitValue}
+          onDailyLimitValueChange={setBudgetStrategyDailyLimitValue}
+          onDailyLimitCommit={(parsed, options) => {
+            if (Number.isNaN(parsed) || parsed < DAILY_LIMIT_ABSOLUTE_MIN) {
+              setBudgetStrategyDailyLimitValue(
+                budgetStrategySavedDailyLimit || String(DAILY_LIMIT_ABSOLUTE_MIN),
+              );
+              setProductBulkNotice(
+                `Минимальный дневной лимит — ${formatForDisplay(DAILY_LIMIT_ABSOLUTE_MIN)} ₽`,
+              );
+              return;
+            }
+            setBudgetStrategyDailyLimitValue(String(parsed));
+            setBudgetStrategySavedDailyLimit(String(parsed));
+            const patch = { dailyLimit: parsed, scheduledDailyLimit: null as null };
+            onPersistCampaignListPatch?.(dailyLimitModalCampaign.campaignId, patch);
+            setAllCampaigns((prev) =>
+              prev.map((c) =>
+                c.id === dailyLimitModalCampaign.id
+                  ? { ...c, dailyLimit: parsed, scheduledDailyLimit: null }
+                  : c,
+              ),
+            );
+            if (!options?.silent) {
+              setProductBulkNotice(
+                `Новый дневной лимит установлен.\nРаспределяем ${formatForDisplay(parsed)}₽ в течении суток равномерно`,
+              );
             }
           }}
+          savedDailyLimit={budgetStrategySavedDailyLimit}
+          isCarryoverEnabled={budgetStrategyCarryover}
+          onCarryoverChange={setBudgetStrategyCarryover}
+          campaignBudget={dailyLimitModalCampaign.remainingBudget || 0}
+          initialSettings={budgetStrategySettings}
+          referenceCpcBidRub={listCampaignMaxCpcBidRub(dailyLimitModalCampaign)}
+          autoRefillOnRulesTrigger={budgetStrategyAutoRefillOnRules}
+          onAutoRefillOnRulesTriggerChange={setBudgetStrategyAutoRefillOnRules}
+          onApply={(settings, options) => {
+            setBudgetStrategySettings(settings);
+            if (options?.reset) {
+              onPersistCampaignListPatch?.(dailyLimitModalCampaign.campaignId, {
+                dailyLimit: null,
+                scheduledDailyLimit: null,
+                dynamicDailyLimit: false,
+              });
+              setAllCampaigns((prev) =>
+                prev.map((c) =>
+                  c.id === dailyLimitModalCampaign.id
+                    ? { ...c, dailyLimit: null, scheduledDailyLimit: null, dynamicDailyLimit: false }
+                    : c,
+                ),
+              );
+              setBudgetStrategyDailyLimitValue('');
+              setBudgetStrategySavedDailyLimit('');
+              setIsDailyLimitModalOpen(false);
+              setSelectedCampaignForRefill(null);
+              setProductBulkNotice('Дневной лимит сброшен');
+              return;
+            }
+            setIsDailyLimitModalOpen(false);
+            setSelectedCampaignForRefill(null);
+            setProductBulkNotice(
+              settings.autoIncreaseEnabled
+                ? 'Настроен динамичный лимит'
+                : 'Настройки дневного лимита сохранены',
+            );
+          }}
+          onAfterResetSettings={() => {
+            setProductBulkNotice('Расширенные настройки сброшены');
+          }}
         />
-      )}
+      ) : null}
 
       {isBudgetStrategyModalOpen && dailyLimitModalCampaign && isBudgetRangeConceptCampaign(dailyLimitModalCampaign) ? (
         <AdvancedDailyLimitModal

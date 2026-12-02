@@ -336,6 +336,8 @@ export type FinanceMessageKey =
   | 'source'
   | 'chargeSource'
   | 'contractsSum'
+  | 'contractsSumActive'
+  | 'contractsSumExpired'
   | 'contracts'
   | 'promoBonuses'
   | 'active'
@@ -471,6 +473,8 @@ const RU: Messages = {
   source: 'Источник',
   chargeSource: 'Источник списания',
   contractsSum: 'Сумма на контрактах',
+  contractsSumActive: 'Сумма активных контрактов',
+  contractsSumExpired: 'Сумма истёкших контрактов',
   contracts: 'Контракты',
   promoBonuses: 'Промобонусы',
   active: 'Активные',
@@ -605,6 +609,8 @@ const ZH: Messages = {
   source: '来源',
   chargeSource: '扣款来源',
   contractsSum: '合同余额合计',
+  contractsSumActive: '生效合同合计',
+  contractsSumExpired: '过期合同合计',
   contracts: '合同',
   promoBonuses: '促销奖金',
   active: '生效中',
@@ -739,6 +745,8 @@ const UZ: Messages = {
   source: 'Manba',
   chargeSource: 'Yechib olish manbasi',
   contractsSum: 'Shartnomalar summasi',
+  contractsSumActive: 'Faol shartnomalar summasi',
+  contractsSumExpired: 'Muddati o‘tgan shartnomalar summasi',
   contracts: 'Shartnomalar',
   promoBonuses: 'Promo-bonuslar',
   active: 'Faol',
@@ -873,6 +881,8 @@ const KK: Messages = {
   source: 'Көз',
   chargeSource: 'Есептен шығару көзі',
   contractsSum: 'Келісімшарттар сомасы',
+  contractsSumActive: 'Белсенді келісімшарттар сомасы',
+  contractsSumExpired: 'Мерзімі өткен келісімшарттар сомасы',
   contracts: 'Келісімшарттар',
   promoBonuses: 'Промобонустар',
   active: 'Белсенді',
@@ -1007,6 +1017,8 @@ const KA: Messages = {
   source: 'წყარო',
   chargeSource: 'ჩამოწერის წყარო',
   contractsSum: 'ხელშეკრულებების ჯამი',
+  contractsSumActive: 'აქტიური ხელშეკრულებების ჯამი',
+  contractsSumExpired: 'ვადაგასული ხელშეკრულებების ჯამი',
   contracts: 'ხელშეკრულებები',
   promoBonuses: 'პრომობონუსები',
   active: 'აქტიური',
@@ -1141,6 +1153,8 @@ const AM: Messages = {
   source: 'ምንጭ',
   chargeSource: 'የቅናሽ ምንጭ',
   contractsSum: 'በኮንትራቶች ላይ ድምር',
+  contractsSumActive: 'የንቁ ኮንትራቶች ድምር',
+  contractsSumExpired: 'የያለፉ ኮንትራቶች ድምር',
   contracts: 'ኮንትራቶች',
   promoBonuses: 'የማስተዋወቂያ ቦነሶች',
   active: 'ንቁ',

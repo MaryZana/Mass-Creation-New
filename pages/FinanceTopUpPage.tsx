@@ -1,35 +1,25 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { PROMOTION_ACCOUNT_BALANCE_BY_PROFILE } from '../components/AppHeader';
-import { notifySidePanelOpen, useCloseOnOtherSidePanel } from '../components/FeatureVideoGuide';
-import { AlertTriangle, FileIcon, Smartphone, X } from '../components/Icons';
+import { FileDownload, QrCode, X } from '../components/Icons';
 import { useProfile } from '../components/ProfileContext';
 import { RitmNotification } from '../components/RitmNotification';
-import { financeHomePath } from '../utils/financeRoutes';
-import {
-  openFinanceTopUp,
-  setFinanceTopUpSheetOpen,
-  subscribeFinanceTopUpOpen,
-} from '../utils/financeTopUpSheet';
+import { financeHomePath, financeTopUpPath } from '../utils/financeRoutes';
+import { openFinanceTopUp, subscribeFinanceTopUpOpen } from '../utils/financeTopUpSheet';
 
 export { openFinanceTopUp } from '../utils/financeTopUpSheet';
 
 const MIN_AMOUNT = 500;
 const AMOUNT_STEP = 50;
-const PERSONAL_PAYMENT_ID = '1330339';
+const PERSONAL_PAYMENT_ID = '250010406';
 
 const RECIPIENT_DETAILS = [
-  { label: 'БИК', value: '044525450' },
-  { label: 'ИНН', value: '9714053621' },
-  { label: 'КПП', value: '507401001' },
-  { label: 'Банк получателя', value: 'ООО «Вайлдберриз Банк»' },
-  { label: 'Получатель', value: 'ООО «РВБ»' },
-  { label: 'Расчётный счёт', value: '40702810600000000353' },
-  { label: 'Корреспондентский счёт', value: '30101810245250000450' },
+  { label: 'Банковский код', value: 'CRTUGE22' },
+  { label: 'Получатель', value: 'შპს ტრანსკომ გრუპ' },
+  { label: 'Расчётный счёт', value: 'GE82CR0000009563993602' },
 ] as const;
 
-type PaymentMethod = 'sbp' | 'card' | 'requisites';
+type PaymentMethod = 'sbp' | 'card' | 'qr' | 'requisites';
 
 function BackChevron({ className }: { className?: string }) {
   return (
@@ -59,9 +49,9 @@ function formatMoney(n: number): string {
   });
 }
 
-/** НДС 22% внутри суммы (как в назначении платежа). */
+/** НДС 18% внутри суммы (как в назначении платежа GE). */
 function vatIncludedRub(amountRub: number): number {
-  return Math.round(((amountRub * 22) / 122) * 100) / 100;
+  return Math.round(((amountRub * 18) / 118) * 100) / 100;
 }
 
 function parseAmountRub(raw: string): number {
@@ -164,7 +154,7 @@ function vatLabelRub(amountRub: number): string {
 }
 
 function amountVatPurposeTail(amountRub: number): string {
-  return `${amountRub} RUB, в т.ч. НДС 22% ${vatLabelRub(amountRub)} RUB`;
+  return `${amountRub} GEL, в т.ч. НДС 18% ${vatLabelRub(amountRub)} GEL`;
 }
 
 function buildPaymentPurpose(amountRub: number): string {
@@ -306,18 +296,25 @@ async function downloadRequisitesPdf(amountRub: number, paymentPurpose: string) 
 function RequisitesActionButtons({
   amountRub,
   layout = 'stack',
+  disabled = false,
+  actions = 'both',
 }: {
   amountRub: number;
   /** sheet — PDF по контенту слева, QR-кнопка справа; stack — друг под другом */
   layout?: 'stack' | 'sheet';
+  disabled?: boolean;
+  /** both — PDF+QR; pdf / qr — только одна кнопка */
+  actions?: 'both' | 'pdf' | 'qr';
 }) {
+  const showPdf = actions === 'both' || actions === 'pdf';
+  const showQr = actions === 'both' || actions === 'qr';
   const [qrEnlarged, setQrEnlarged] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const paymentPurpose = useMemo(() => buildPaymentPurpose(amountRub), [amountRub]);
   const qrSeed = `${paymentPurpose}|${amountRub}`;
   const sheet = layout === 'sheet';
-  const payQrLabel = `Оплатить ${formatMoney(amountRub)} ₽ в приложении по QR`;
+  const payQrLabel = 'QR для оплаты';
   const stackQrLabel = `Пополнить на ${formatMoney(amountRub)} ₽ в приложении`;
 
     return (
@@ -332,63 +329,74 @@ function RequisitesActionButtons({
       <div className={sheet ? 'flex items-center gap-3' : 'flex flex-col gap-3'}>
         {sheet ? (
           <>
-            <button
-              type="button"
-              onClick={() => {
-                if (pdfBusy) return;
-                setPdfBusy(true);
-                void downloadRequisitesPdf(amountRub, paymentPurpose)
-                  .catch(() => setErrorNotice('Не удалось скачать PDF'))
-                  .finally(() => setPdfBusy(false));
-              }}
-              disabled={pdfBusy}
-              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#E8E9ED] px-5 text-sm font-semibold text-gray-900 transition-colors hover:bg-[#DEDFE4] disabled:cursor-wait disabled:opacity-70"
-            >
-              <FileIcon className="h-4 w-4" />
-              {pdfBusy ? 'Готовим файл…' : 'Скачать реквизиты'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setQrEnlarged(true)}
-              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#1C1C1E] px-5 text-sm font-semibold text-white transition-colors hover:bg-black"
-            >
-              <Smartphone className="h-4 w-4" aria-hidden />
-              {payQrLabel}
-            </button>
+            {showPdf ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (pdfBusy) return;
+                  setPdfBusy(true);
+                  void downloadRequisitesPdf(amountRub, paymentPurpose)
+                    .catch(() => setErrorNotice('Не удалось скачать PDF'))
+                    .finally(() => setPdfBusy(false));
+                }}
+                disabled={pdfBusy || disabled}
+                className={`inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#E8E9ED] px-5 text-sm font-semibold text-gray-900 transition-colors hover:bg-[#DEDFE4] disabled:opacity-50 ${
+                  pdfBusy ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed disabled:hover:bg-[#E8E9ED]'
+                }`}
+              >
+                <FileDownload className="h-4 w-4" />
+                {pdfBusy ? 'Готовим файл…' : 'Реквизиты в PDF'}
+              </button>
+            ) : null}
+            {showQr ? (
+              <button
+                type="button"
+                onClick={() => setQrEnlarged(true)}
+                disabled={disabled}
+                className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#1C1C1E] px-5 text-sm font-semibold text-white transition-colors hover:bg-black disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#1C1C1E]"
+              >
+                <QrCode className="h-4 w-4" aria-hidden />
+                {payQrLabel}
+              </button>
+            ) : null}
           </>
         ) : (
           <>
-            <button
-              type="button"
-              onClick={() => {
-                if (pdfBusy) return;
-                setPdfBusy(true);
-                void downloadRequisitesPdf(amountRub, paymentPurpose)
-                  .catch(() => setErrorNotice('Не удалось скачать PDF'))
-                  .finally(() => setPdfBusy(false));
-              }}
-              disabled={pdfBusy}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1C1C1E] px-5 text-sm font-semibold text-white transition-colors hover:bg-black disabled:cursor-wait disabled:opacity-70"
-            >
-              <FileIcon className="h-4 w-4" />
-              {pdfBusy ? 'Готовим файл…' : 'Скачать реквизиты'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setQrEnlarged(true)}
-              className="flex w-full items-center gap-3 rounded-2xl border border-[#E3E4E9] bg-white px-4 py-3 text-left transition-colors hover:bg-[#F7F8FA]"
-            >
-              <span className="rounded-lg bg-[#F3F5F8] p-1">
-                <PaymentQrCode seed={qrSeed} size={48} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-medium text-gray-900">{stackQrLabel}</span>
-                <span className="block text-xs text-gray-500">Нажмите, чтобы открыть QR крупнее</span>
-              </span>
-              <span className="text-xl text-gray-300" aria-hidden>
-                ›
-              </span>
-            </button>
+            {showPdf ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (pdfBusy) return;
+                  setPdfBusy(true);
+                  void downloadRequisitesPdf(amountRub, paymentPurpose)
+                    .catch(() => setErrorNotice('Не удалось скачать PDF'))
+                    .finally(() => setPdfBusy(false));
+                }}
+                disabled={pdfBusy}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1C1C1E] px-5 text-sm font-semibold text-white transition-colors hover:bg-black disabled:cursor-wait disabled:opacity-70"
+              >
+                <FileDownload className="h-4 w-4" />
+                {pdfBusy ? 'Готовим файл…' : 'Реквизиты в PDF'}
+              </button>
+            ) : null}
+            {showQr ? (
+              <button
+                type="button"
+                onClick={() => setQrEnlarged(true)}
+                className="flex w-full items-center gap-3 rounded-2xl border border-[#E3E4E9] bg-white px-4 py-3 text-left transition-colors hover:bg-[#F7F8FA]"
+              >
+                <span className="rounded-lg bg-[#F3F5F8] p-1">
+                  <PaymentQrCode seed={qrSeed} size={48} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-medium text-gray-900">{stackQrLabel}</span>
+                  <span className="block text-xs text-gray-500">Нажмите, чтобы открыть QR крупнее</span>
+                </span>
+                <span className="text-xl text-gray-300" aria-hidden>
+                  ›
+                </span>
+              </button>
+            ) : null}
           </>
         )}
       </div>
@@ -402,19 +410,63 @@ function RequisitesActionButtons({
           <div
             role="dialog"
             aria-label="QR-код для оплаты"
-            className="rounded-2xl bg-white p-6 shadow-xl"
+            className="relative w-full max-w-[400px] overflow-hidden rounded-3xl bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <PaymentQrCode seed={qrSeed} size={240} />
             <button
               type="button"
               onClick={() => setQrEnlarged(false)}
-              className="mt-4 w-full rounded-xl bg-[#F0F0F2] px-4 py-2.5 text-sm font-medium text-gray-900 hover:bg-[#E4E4EA]"
+              aria-label="Закрыть"
+              className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-[#F2F2F7] text-gray-500 transition-colors hover:bg-[#E5E5EA] hover:text-gray-900"
             >
-              Закрыть
+              <X className="h-4 w-4" />
             </button>
+
+            <div className="px-7 pb-6 pt-7">
+              <p className="mb-0 pr-10 text-[13px] font-medium text-gray-500">
+                Сумма
+              </p>
+              <p className="mb-0 mt-1 text-[32px] font-bold leading-10 tabular-nums tracking-tight text-gray-900">
+                {formatMoney(amountRub)} ₽
+              </p>
+
+              <div className="mt-5 flex justify-center">
+                <PaymentQrCode seed={qrSeed} size={216} />
+              </div>
+
+              <div className="mt-5 rounded-2xl bg-[#F2F2F7] px-4 py-3">
+                <p className="mb-0 text-sm leading-snug text-gray-600">
+                  Если нужно оплатить другую сумму — закройте окно и измените сумму
+                  пополнения. QR-код обновится автоматически.
+                </p>
+              </div>
+
+              <ol className="mb-0 mt-5 flex flex-col gap-3 pl-0">
+                {[
+                  'Откройте приложение своего банка',
+                  'Выберите оплату по QR и наведите камеру',
+                ].map((step, i) => (
+                  <li key={step} className="flex items-center gap-3 text-sm text-gray-900">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F2F2F7] text-xs font-semibold tabular-nums text-gray-700">
+                      {i + 1}
+                    </span>
+                    {step}
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div className="px-7 pb-6 pt-1">
+              <button
+                type="button"
+                onClick={() => setQrEnlarged(false)}
+                className="h-12 w-full rounded-xl bg-[#1C1C1E] text-sm font-semibold text-white transition-colors hover:bg-black"
+              >
+                Готово
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
       ) : null}
     </>
   );
@@ -435,19 +487,98 @@ function RequisitesPaymentBlock({
   onAmountChange: (value: string) => void;
   /** Сумма уже введена выше на странице */
   hideAmount?: boolean;
-  /** Без серой подложки и внешнего отступа */
+  /** Без внешней обёртки — карточка рисуется сама */
   bare?: boolean;
-  /** Кнопки QR/PDF вынесены в footer шторки */
+  /** PDF/QR вынесены наружу (sticky footer) — в карточке остаётся только PDF */
   hideActions?: boolean;
 }) {
   const [copyNotice, setCopyNotice] = useState<string | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const paymentPurpose = useMemo(() => buildPaymentPurpose(amountRub), [amountRub]);
   const notifyCopied = () => setCopyNotice('Скопировано');
   const amountCopyValue = Number.isNaN(amountRub) ? amount : String(amountRub);
-  const warnText =
-    'Скопируйте сумму без округлений, а назначение — слово в слово. Иначе оплата не пройдёт';
+  const invalidAmount = !!amountError;
 
-    return (
+  const card = (
+    <div className="w-full overflow-hidden rounded-2xl bg-[#F2F2F7]">
+      <div className="px-4 pb-2 pt-4 sm:px-5">
+        <p className="mb-3 text-base font-semibold text-gray-900">Реквизиты получателя</p>
+
+        {hideAmount ? null : (
+          <div className="mb-3">
+            <label htmlFor="top-up-amount" className="block text-sm text-gray-500">
+              Пополнить на сумму
+            </label>
+            <div className="mt-2 flex items-center gap-2">
+              <div className="relative w-48">
+                <input
+                  id="top-up-amount"
+                  type="text"
+                  inputMode="numeric"
+                  value={amount}
+                  onChange={(e) => onAmountChange(e.target.value.replace(/[^\d\s]/g, ''))}
+                  className="h-12 w-full rounded-xl border border-transparent bg-white px-4 pr-9 text-lg font-semibold tabular-nums text-gray-900 outline-none transition-colors hover:bg-[#F7F8FA] focus:border-[#9A41FE] focus:ring-1 focus:ring-[#9A41FE]"
+                />
+                <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">
+                  ₽
+                </span>
+              </div>
+              <PlainCopyIconButton label="Сумма" value={amountCopyValue} onCopied={notifyCopied} />
+            </div>
+            {amountError ? <p className="mb-0 mt-1.5 text-xs text-red-500">{amountError}</p> : null}
+          </div>
+        )}
+
+        <div className="border-t border-[#E4E5EA] py-3">
+          <p className="mb-2 text-sm text-gray-500">Назначение платежа</p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+            <p className="mb-0 text-sm leading-snug text-gray-500">
+              <span className="font-semibold text-[#E4572E]">{PERSONAL_PAYMENT_ID}</span>
+              {' — ваш личный идентификатор. Назначение копируйте полностью.'}
+            </p>
+            <p className="mb-0 select-text text-sm leading-snug text-gray-900">
+              <PurposeAmountVatBold purpose={paymentPurpose} amountRub={amountRub} />
+            </p>
+          </div>
+        </div>
+
+        <dl className="m-0">
+          {RECIPIENT_DETAILS.map((row) => (
+            <div
+              key={row.label}
+              className="flex items-start justify-between gap-4 border-t border-[#E4E5EA] py-3"
+            >
+              <dt className="w-[42%] shrink-0 text-sm text-gray-500">{row.label}</dt>
+              <dd className="m-0 min-w-0 flex-1 select-text text-right text-sm text-gray-900">
+                {row.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div className="px-4 pb-4 pt-1 sm:px-5">
+        <button
+          type="button"
+          disabled={pdfBusy || invalidAmount}
+          onClick={() => {
+            if (pdfBusy || invalidAmount) return;
+            setPdfBusy(true);
+            void downloadRequisitesPdf(amountRub, paymentPurpose)
+              .catch(() => setErrorNotice('Не удалось скачать PDF'))
+              .finally(() => setPdfBusy(false));
+          }}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1C1C1E] px-5 text-sm font-semibold text-white transition-colors hover:bg-black disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <FileDownload className="h-4 w-4" />
+          {pdfBusy ? 'Готовим файл…' : 'Скачать в PDF'}
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
     <>
       {copyNotice ? (
         <RitmNotification
@@ -456,93 +587,23 @@ function RequisitesPaymentBlock({
           onClose={() => setCopyNotice(null)}
         />
       ) : null}
-
-      <div className={bare ? 'w-full' : 'mt-6 w-full max-w-[560px] rounded-3xl bg-[#F3F5F8] p-2'}>
-        <div className={bare ? '' : 'rounded-[20px] bg-white px-5 pb-5 pt-6 sm:px-7'}>
-          {hideAmount ? null : (
-            <>
-              <label htmlFor="top-up-amount" className="block text-sm text-gray-500">
-                Пополнить на сумму
-              </label>
-              <div className="mt-2 flex items-center gap-2">
-                <div className="relative w-48">
-                  <input
-                    id="top-up-amount"
-                    type="text"
-                    inputMode="numeric"
-                    value={amount}
-                    onChange={(e) => onAmountChange(e.target.value.replace(/[^\d\s]/g, ''))}
-                    className="h-12 w-full rounded-xl border border-transparent bg-[#F3F5F8] px-4 pr-9 text-lg font-semibold tabular-nums text-gray-900 outline-none transition-colors hover:bg-[#E6E9EE] focus:border-[#9A41FE] focus:bg-white focus:ring-1 focus:ring-[#9A41FE]"
-                  />
-                  <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">
-                    ₽
-                  </span>
-      </div>
-                <PlainCopyIconButton label="Сумма" value={amountCopyValue} onCopied={notifyCopied} />
-              </div>
-              {amountError ? <p className="mb-0 mt-1.5 text-xs text-red-500">{amountError}</p> : null}
-              <div className="my-5 border-t border-dashed border-[#D5D7DE]" />
-            </>
-          )}
-
-          <div className="flex items-start gap-2">
-            <div className="min-w-0 flex-1">
-              <p className="mb-0 text-sm text-gray-500">Назначение платежа</p>
-              <p className="mb-0 mt-1 select-text text-base leading-relaxed text-gray-900">
-                <PurposeAmountVatBold purpose={paymentPurpose} amountRub={amountRub} />
-              </p>
-            </div>
-            <PlainCopyIconButton
-            label="Назначение платежа"
-            value={paymentPurpose}
-              onCopied={notifyCopied}
-          />
+      {errorNotice ? (
+        <RitmNotification
+          message={errorNotice}
+          durationMs={2000}
+          onClose={() => setErrorNotice(null)}
+        />
+      ) : null}
+      {bare ? card : <div className="mt-6 w-full max-w-[560px]">{card}</div>}
+      {hideActions ? null : (
+        <div className="mt-3">
+          <RequisitesActionButtons amountRub={amountRub} layout="stack" actions="qr" />
         </div>
-          <div className="mt-3 flex items-start gap-2.5 rounded-xl bg-[#FFF1B8] px-3.5 py-3">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-gray-900" aria-hidden />
-            <p className="mb-0 text-base leading-snug text-gray-900">{warnText}</p>
-      </div>
-
-          <div className="my-5 border-t border-dashed border-[#D5D7DE]" />
-
-          <dl className="m-0 flex flex-col gap-1">
-            {hideAmount ? (
-              <div className="flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-[#F3F5F8]">
-                <dt className="w-40 shrink-0 text-sm text-gray-500">Сумма</dt>
-                <dd className="m-0 min-w-0 flex-1 select-text text-right text-sm tabular-nums text-gray-900">
-                  {amountCopyValue}
-                </dd>
-                <PlainCopyIconButton label="Сумма" value={amountCopyValue} onCopied={notifyCopied} />
-        </div>
-            ) : null}
-            {RECIPIENT_DETAILS.map((row) => (
-              <div
-                key={row.label}
-                className="flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-[#F3F5F8]"
-              >
-                <dt className="w-40 shrink-0 text-sm text-gray-500">{row.label}</dt>
-                <dd className="m-0 min-w-0 flex-1 select-text text-right text-sm tabular-nums text-gray-900">
-                  {row.value}
-                </dd>
-                <PlainCopyIconButton label={row.label} value={row.value} onCopied={notifyCopied} />
-        </div>
-            ))}
-          </dl>
-
-          {hideActions ? null : (
-            <>
-              <div className="my-5 border-t border-dashed border-[#D5D7DE]" />
-              <RequisitesActionButtons amountRub={amountRub} />
-            </>
-          )}
-      </div>
-      </div>
+      )}
     </>
   );
 }
 
-
-const AMOUNT_PRESETS = [1_000, 5_000, 10_000, 50_000];
 
 const METHOD_META: Record<PaymentMethod, { title: string; eta: string }> = {
   sbp: { title: 'СБП', eta: 'до 15 минут' },
@@ -590,22 +651,46 @@ function MethodIcon({ method, className }: { method: PaymentMethod; className?: 
   return <BankIcon className={className} />;
 }
 
-function SecurityNote({ compact = false }: { compact?: boolean }) {
-    return (
-    <div className={`flex items-start gap-3 rounded-2xl bg-[#F3F5F8] ${compact ? 'px-3.5 py-3' : 'px-4 py-3.5'}`}>
-      <ShieldIcon className="mt-0.5 h-5 w-5 shrink-0 text-gray-500" />
-      <div className="min-w-0 text-sm leading-snug text-gray-700">
-        <p className="mb-0 font-semibold text-gray-900">Данные карты защищены</p>
-        <p className="mb-0 mt-1 text-gray-600">
-          Будьте киберосознанным — читайте{' '}
-          <button type="button" className="font-medium text-[#007AFF] hover:underline">
-            Гид по безопасности
-          </button>
-        </p>
-        </div>
-      </div>
-    );
-  }
+function SecurityHintIcon() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <span
+      className="relative inline-flex shrink-0"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
+      <button
+        type="button"
+        className="inline-flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-sm font-medium text-gray-500 transition-colors hover:bg-[#F2F2F7] hover:text-gray-700"
+        aria-label="Данные защищены"
+        aria-expanded={open}
+      >
+        <ShieldIcon className="h-5 w-5 shrink-0" />
+        <span>Данные защищены</span>
+      </button>
+      {open ? (
+        <span className="absolute bottom-full right-0 z-50 pb-1.5">
+          <span
+            role="tooltip"
+            className="block w-[17rem] rounded-xl bg-gray-900 px-3 py-2.5 text-left text-xs font-normal leading-snug text-white shadow-lg"
+          >
+            <span className="mb-2 block font-semibold text-white">
+              Мы гарантируем безопасность и сохранность ваших данных
+            </span>
+            <button
+              type="button"
+              className="rounded-lg bg-white/15 px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/25"
+              onClick={(e) => e.stopPropagation()}
+            >
+              Гид по безопасности
+            </button>
+          </span>
+        </span>
+      ) : null}
+    </span>
+  );
+}
 
 function BackButton({ onClick }: { onClick: () => void }) {
     return (
@@ -621,38 +706,6 @@ function BackButton({ onClick }: { onClick: () => void }) {
 }
 
 const displayAmount = (raw: string) => (raw ? Number(raw).toLocaleString('ru-RU') : '');
-
-function AmountPresets({
-  amountRub,
-  onPick,
-  centered = false,
-  size = 'md',
-}: {
-  amountRub: number;
-  onPick: (value: number) => void;
-  centered?: boolean;
-  size?: 'sm' | 'md';
-}) {
-  return (
-    <div className={`flex flex-wrap gap-2 ${centered ? 'justify-center' : ''}`}>
-      {AMOUNT_PRESETS.map((value) => {
-        const active = amountRub === value;
-        return (
-          <button
-            key={value}
-            type="button"
-            onClick={() => onPick(value)}
-            className={`rounded-full font-medium tabular-nums transition-colors ${
-              size === 'sm' ? 'h-8 px-3 text-xs' : 'h-9 px-3.5 text-sm'
-            } ${active ? 'bg-gray-900 text-white' : 'bg-[#F3F5F8] text-gray-800 hover:bg-[#E8EBF0]'}`}
-          >
-            {formatMoney(value)} ₽
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 function PayButton({
   method,
@@ -720,7 +773,7 @@ function requisitesRenderer(props: TopUpProps) {
   return (extra?: { bare?: boolean; hideAmount?: boolean; hideActions?: boolean }) => (
     <RequisitesPaymentBlock
       amount={amount}
-      amountRub={amountError ? MIN_AMOUNT : Math.max(amountRub, MIN_AMOUNT)}
+      amountRub={amountRub}
       amountError={amountError}
       onAmountChange={setAmount}
       bare={extra?.bare}
@@ -738,11 +791,11 @@ function AmountInput({
   label,
 }: Pick<TopUpProps, 'amount' | 'setAmount' | 'amountError'> & { label?: string }) {
   return (
-    <div>
+    <div className="w-1/2 max-w-full">
       {label ? (
         <label
           htmlFor="top-up-amount"
-          className="mb-2 block text-[15px] font-semibold leading-5 text-gray-900"
+          className="mb-2 block text-base font-semibold leading-5 text-gray-900"
         >
           {label}
         </label>
@@ -802,33 +855,36 @@ function KeypadVariant(props: TopUpProps) {
               label="Сумма"
             />
         </div>
-          <div className="mt-3">
-            <AmountPresets amountRub={amountRub} onPick={(v) => setAmount(String(v))} />
-        </div>
       </div>
 
         <div className="border-t border-gray-100" />
 
         <div>
-          <p className="mb-3 text-[15px] font-semibold text-gray-900">Способ оплаты</p>
-          <div className="flex flex-col gap-0.5">
+          <p className="mb-3 text-base font-semibold text-gray-900">Способ оплаты</p>
+          <div className="grid grid-cols-3 gap-2">
             {METHODS.map((id) => (
-                <button
+              <button
                 key={id}
-                  type="button"
+                type="button"
                 onClick={() => setMethod(id)}
-                className={`flex items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors ${
-                  method === id ? 'bg-[#F2F2F7]' : 'hover:bg-[#F6F6F8]'
+                className={`flex min-w-0 flex-col items-start gap-3 rounded-2xl px-3 py-3 text-left transition-colors ${
+                  method === id
+                    ? 'border border-transparent bg-[#F2F2F7]'
+                    : 'border border-gray-200 bg-white hover:bg-[#F6F6F8]'
                 }`}
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F2F2F7] text-gray-700">
                   <MethodIcon method={id} className="h-5 w-5" />
-                  </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-medium text-gray-900">{METHOD_META[id].title}</span>
-                  <span className="block text-xs text-gray-500">{METHOD_META[id].eta}</span>
                 </span>
-                </button>
+                <span className="min-w-0 w-full">
+                  <span className="block text-[15px] font-medium leading-snug text-gray-900">
+                    {METHOD_META[id].title}
+                  </span>
+                  <span className="mt-1 block text-xs leading-snug text-gray-500">
+                    {METHOD_META[id].eta}
+                  </span>
+                </span>
+              </button>
             ))}
           </div>
           {!hideCta && method !== 'requisites' ? (
@@ -843,14 +899,9 @@ function KeypadVariant(props: TopUpProps) {
         {method === 'requisites' ? (
           <>
             <div className="border-t border-gray-100" />
-            <div>
-              <p className="mb-4 text-[15px] font-semibold text-gray-900">Реквизиты</p>
-              {requisites({ bare: true, hideAmount: true, hideActions: hideCta })}
-      </div>
-    </>
+            {requisites({ bare: true, hideAmount: true, hideActions: hideCta })}
+          </>
         ) : null}
-        <div className="border-t border-gray-100" />
-        <SecurityNote compact />
       </section>
     </VariantShell>
   );
@@ -899,11 +950,30 @@ function TopUpFlow({
   );
 }
 
-/** Боковая шторка пополнения счёта. */
-export function FinanceTopUpSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const handleClose = useCallback(() => onClose(), [onClose]);
+/** Слушает openFinanceTopUp() и открывает страницу пополнения. */
+export function FinanceTopUpSheetHost() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  useEffect(
+    () =>
+      subscribeFinanceTopUpOpen(() => {
+        navigate(financeTopUpPath(pathname));
+      }),
+    [navigate, pathname],
+  );
+
+  return null;
+}
+
+/** Страница пополнения: та же вёрстка, что была в шторке. */
+const FinanceTopUpPage: React.FC = () => {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [method, setMethod] = useState<PaymentMethod>('sbp');
   const [amount, setAmount] = useState(String(5_000));
+
+  const onBack = () => navigate(financeHomePath(pathname));
 
   const amountRub = parseAmountRub(amount);
   const amountError = useMemo(() => {
@@ -914,130 +984,50 @@ export function FinanceTopUpSheet({ open, onClose }: { open: boolean; onClose: (
   }, [amount, amountRub]);
   const canPay = !amountError && method !== 'requisites';
   const showRequisitesActions = method === 'requisites';
-  const requisitesAmountRub = amountError ? MIN_AMOUNT : Math.max(amountRub, MIN_AMOUNT);
-
-  useEffect(() => {
-    if (!open) return;
-    notifySidePanelOpen('finance-top-up');
-  }, [open]);
-
-  useCloseOnOtherSidePanel('finance-top-up', handleClose);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') handleClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, handleClose]);
-
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [open]);
-
-  if (!open) return null;
-
-  return createPortal(
-    <div className="fixed inset-0 z-[120] bg-black/50" onClick={handleClose} role="presentation">
-      <div className="flex h-full w-full justify-end" onClick={handleClose}>
-        <div
-          className="flex h-full max-h-full min-w-0 items-stretch gap-2"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <div className="flex shrink-0 flex-col items-end justify-start pt-5 pl-3">
-          <button
-            type="button"
-              onClick={handleClose}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-gray-500 shadow-md hover:bg-gray-50 hover:text-gray-700"
-              aria-label="Закрыть"
-            >
-              <X className="h-5 w-5" />
-          </button>
-          </div>
-
-          <div
-            className="relative flex h-full w-[720px] max-w-[calc(100vw-3rem)] shrink-0 flex-col overflow-hidden rounded-l-[28px] bg-white shadow-2xl animate-in slide-in-from-right duration-300"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="finance-top-up-sheet-title"
-          >
-            <div className="shrink-0 border-b border-gray-100 px-6 pb-4 pt-6 sm:px-7">
-              <h2
-                id="finance-top-up-sheet-title"
-                className="text-[22px] font-bold tracking-tight text-gray-900"
-              >
-                Пополнение счёта
-              </h2>
-              </div>
-            <div className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pb-5 pt-5 sm:px-7">
-              <TopUpFlow
-                embedded
-                hideCta
-                onBack={handleClose}
-                method={method}
-                setMethod={setMethod}
-                amount={amount}
-                setAmount={setAmount}
-              />
-            </div>
-            {canPay ? (
-              <div className="shrink-0 border-t border-gray-100 bg-white px-6 pb-4 pt-3 sm:px-7">
-                <div className="flex items-center justify-start">
-                  <PayButton
-                    method={method}
-                    amountRub={amountRub}
-                    disabled={!!amountError}
-                    className="h-12 min-w-[220px] rounded-2xl"
-                  />
-              </div>
-            </div>
-            ) : null}
-            {showRequisitesActions ? (
-              <div className="shrink-0 border-t border-gray-100 bg-white px-6 pb-4 pt-3 sm:px-7">
-                <RequisitesActionButtons amountRub={requisitesAmountRub} layout="sheet" />
-          </div>
-            ) : null}
+  return (
+    <main className="mx-auto w-full max-w-[1920px] px-6 py-3">
+      <div className="mx-auto flex w-full max-w-[720px] flex-col rounded-2xl bg-white shadow-sm">
+        <div className="shrink-0 px-6 pb-2 pt-6 sm:px-7">
+          <h1 className="mb-0 text-[22px] font-bold tracking-tight text-gray-900">
+            Пополнение счёта
+          </h1>
         </div>
+        <div className="min-w-0 px-6 pb-5 pt-5 sm:px-7">
+          <TopUpFlow
+            embedded
+            hideCta
+            onBack={onBack}
+            method={method}
+            setMethod={setMethod}
+            amount={amount}
+            setAmount={setAmount}
+          />
+        </div>
+        {canPay || showRequisitesActions ? (
+          <div className="sticky bottom-0 z-10 shrink-0 rounded-b-2xl border-t border-gray-100 bg-white px-6 pb-4 pt-3 sm:px-7">
+            <div className="flex items-center justify-between gap-3">
+              {canPay ? (
+                <PayButton
+                  method={method}
+                  amountRub={amountRub}
+                  disabled={!!amountError}
+                  className="h-12 min-w-[220px] rounded-2xl"
+                />
+              ) : (
+                <RequisitesActionButtons
+                  amountRub={amountRub}
+                  layout="sheet"
+                  actions="qr"
+                  disabled={!!amountError}
+                />
+              )}
+              <SecurityHintIcon />
+            </div>
           </div>
-          </div>
-    </div>,
-    document.body,
+        ) : null}
+      </div>
+    </main>
   );
-}
-
-/** Слушает openFinanceTopUp() и держит шторку (монтировать рядом с хедером). */
-export function FinanceTopUpSheetHost() {
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => subscribeFinanceTopUpOpen(() => setOpen(true)), []);
-
-  useEffect(() => {
-    setFinanceTopUpSheetOpen(open);
-    return () => {
-      if (open) setFinanceTopUpSheetOpen(false);
-    };
-  }, [open]);
-
-  return <FinanceTopUpSheet open={open} onClose={() => setOpen(false)} />;
-}
-
-/** Deep-link /finance/top-up → открыть шторку и вернуться. */
-const FinanceTopUpPage: React.FC = () => {
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-
-  useEffect(() => {
-    openFinanceTopUp();
-    navigate(financeHomePath(pathname), { replace: true });
-  }, [navigate, pathname]);
-
-  return null;
 };
 
 export default FinanceTopUpPage;
