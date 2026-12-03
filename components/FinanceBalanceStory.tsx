@@ -802,21 +802,21 @@ export function FinanceBalanceChargeRow({
   const weekChargeDate = spend.weekChargeDate;
   const weekChargeRub = spend.weekChargeRub;
   return (
-    <div className="border-t border-gray-100">
+    <div className="border-t border-black/[0.06]">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className="-mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-2 rounded-lg px-1.5 py-2.5 text-left text-xs"
+        className="flex w-full items-center gap-2 rounded-lg py-2 pl-3 pr-2 text-left text-xs transition-colors hover:bg-black/[0.03]"
       >
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium text-gray-500">{t('dueToPay')} {weekChargeDate}</span>
-          <span className="mt-0.5 block text-[11px] font-normal text-gray-400">
+          <span className="block text-sm font-medium leading-5 text-[#63616C]">{t('dueToPay')} {weekChargeDate}</span>
+          <span className="mt-0.5 block text-[11.2px] font-normal leading-4 text-[#63616C]">
             {t('fromBalanceOnPortal')}
           </span>
         </span>
-        <span className="text-sm font-normal tabular-nums text-gray-900">{rub(weekChargeRub)}</span>
-        <ChevronDown className={`h-4 w-4 shrink-0 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <span className="text-sm font-normal tabular-nums text-black">{rub(weekChargeRub)}</span>
+        <ChevronDown className={`h-4 w-4 shrink-0 text-black transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open ? (
         <div className="mt-1 rounded-2xl bg-[#F0F0F2] p-4">

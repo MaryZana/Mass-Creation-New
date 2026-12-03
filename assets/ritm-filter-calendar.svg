@@ -1,0 +1,17 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="16" height="16.006" viewBox="0 0 16 16.006" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="layer_icon_pseudo">
+<g id="&#226;&#157;&#150; RITM-TypographyIcon-calendar">
+<circle id="layer-fill" cx="8.00005" cy="8.00608" r="5e-05" fill="black"/>
+<circle id="layer-outline-shape" cx="5e-05" cy="0.00608211" r="5e-05" fill="black"/>
+<line id="layer-outline-stroke-large" x1="1.15" y1="0.00301606" x2="1.15" y2="0.00311606" stroke-width="2.3" stroke="black"/>
+<path id="layer-outline-stroke" d="M11.3333 1.33937L11.3333 4.00603M4.66667 1.33937L4.66667 4.00603" stroke-width="1.5" stroke-linecap="round" stroke="black"/>
+<path id="layer-outline-stroke_2" d="M2 6.6727H14M2.15615 10.9939L1.86595 6.06061C1.7966 4.88165 1.76193 4.29216 1.96993 3.83876C2.15274 3.44026 2.46144 3.11287 2.84852 2.90697C3.28893 2.6727 3.87943 2.6727 5.06043 2.6727H10.9396C12.1206 2.6727 12.7111 2.6727 13.1515 2.90697C13.5386 3.11287 13.8473 3.44026 14.0301 3.83876C14.2381 4.29216 14.2034 4.88165 14.134 6.06061L13.8438 10.9939C13.7815 12.0541 13.7503 12.5842 13.524 12.9865C13.3248 13.3407 13.0225 13.6257 12.6573 13.8038C12.2424 14.006 11.7114 14.006 10.6494 14.006H5.35063C4.2886 14.006 3.75759 14.006 3.34271 13.8038C2.97749 13.6257 2.67516 13.3407 2.47597 12.9865C2.2497 12.5842 2.21851 12.0541 2.15615 10.9939Z" stroke-width="1.5" stroke-linecap="round" stroke="black"/>
+<line id="layer-outline-stroke_3" x1="0.749997" y1="0.00406512" x2="0.749998" y2="0.00416512" stroke-width="1.5" stroke="black"/>
+<line id="layer-outline-stroke_4" x1="0.749997" y1="0.00406512" x2="0.749998" y2="0.00416512" stroke-width="1.5" stroke="black"/>
+<line id="layer-outline-stroke-small" x1="0.549998" y1="0.00458965" x2="0.549998" y2="0.00468965" stroke-width="1.1" stroke="black"/>
+<g id="&#226;&#157;&#150; RITM Lottie-Event">
+<line id="lottie-dot-pseudo" x1="8" y1="7.50603" x2="8.0001" y2="7.50603" stroke="black"/>
+</g>
+</g>
+</g>
+</svg>

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFinanceLocale } from './FinanceLocaleContext';
 import { formatFinanceMoney, formatFinanceNumber, tFinance } from './financeI18n';
 import { createPortal } from 'react-dom';
@@ -7,10 +7,38 @@ import {
   financeBalanceCardTone,
   readFinanceBalanceCardTone,
 } from './FinanceBalanceModalVariants';
+import { FinanceFloatingTip } from './FinanceFloatingTip';
 import { notifySidePanelOpen, useCloseOnOtherSidePanel } from './FeatureVideoGuide';
 import { ChevronRight, Coins, InfoCircleFill, Plus, Wallet, X } from './Icons';
 
+export { FinanceFloatingTip } from './FinanceFloatingTip';
+
 const fmtRub = (n: number) => formatFinanceNumber(n);
+
+function useHoverTipBridge() {
+  const [open, setOpen] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearTimer = () => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+  const show = useCallback(() => {
+    clearTimer();
+    setOpen(true);
+  }, []);
+  const hideSoon = useCallback(() => {
+    clearTimer();
+    timerRef.current = setTimeout(() => setOpen(false), 120);
+  }, []);
+  const hideNow = useCallback(() => {
+    clearTimer();
+    setOpen(false);
+  }, []);
+  useEffect(() => () => clearTimer(), []);
+  return { open, show, hideSoon, hideNow, setOpen };
+}
 
 function IconTile({ tone = 'own' }: { children?: React.ReactNode; tone?: 'own' | 'balance' }) {
   const Icon = tone === 'balance' ? Coins : Wallet;
@@ -281,37 +309,32 @@ function GrayTotal({ label, totalRub }: { label: React.ReactNode; totalRub: numb
 }
 
 function AccountHowInformer() {
-  const [tipOpen, setTipOpen] = useState(false);
+  const tip = useHoverTipBridge();
+  const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
   return (
-    <span
-      className="relative inline-flex"
-      onMouseEnter={() => setTipOpen(true)}
-      onMouseLeave={() => setTipOpen(false)}
-    >
+    <span className="relative inline-flex" onMouseEnter={tip.show} onMouseLeave={tip.hideSoon}>
       <button
+        ref={setAnchorEl}
         type="button"
-        className="inline-flex items-center justify-center text-gray-400 transition-colors hover:text-gray-600"
+        className="inline-flex items-center justify-center text-[#9191A0] transition-colors hover:text-gray-600"
         aria-label="Что такое счёт"
         onClick={(event) => {
           event.stopPropagation();
-          setTipOpen((value) => !value);
+          tip.setOpen((value) => !value);
         }}
       >
-        <InfoCircleFill className="h-4 w-4" />
+        <InfoCircleFill className="h-3.5 w-3.5" />
       </button>
-      {tipOpen ? (
-        <div className="absolute left-0 top-full z-50 pt-1.5">
-          <div className="relative w-[16rem] rounded-xl bg-gray-900 px-3 py-2.5 text-left text-xs font-normal leading-snug text-white shadow-lg">
-            <span
-              className="absolute bottom-full left-3 border-x-[7px] border-b-[8px] border-x-transparent border-b-gray-900"
-              aria-hidden
-            />
-            <p className="mb-0">
-              Это ваши деньги, которые вы сами вносите на продвижение. Их можно тратить на рекламу в любой момент.
-            </p>
-          </div>
-        </div>
-      ) : null}
+      <FinanceFloatingTip
+        open={tip.open}
+        anchorEl={anchorEl}
+        onMouseEnter={tip.show}
+        onMouseLeave={tip.hideSoon}
+      >
+        <p className="mb-0">
+          Это ваши деньги, которые вы сами вносите на продвижение. Их можно тратить на рекламу в любой момент.
+        </p>
+      </FinanceFloatingTip>
     </span>
   );
 }
@@ -323,7 +346,7 @@ function AccountLabel({ plain = false }: { plain?: boolean }) {
   return (
     <span className="flex min-w-0 flex-1 items-center gap-1.5">
       {plain ? <Wallet className="h-5 w-5 shrink-0 text-gray-900" /> : <IconTile tone="own" />}
-      <span className="text-gray-600">{t('account')}</span>
+      <span className="text-[16.8px] text-[#757382]">{t('account')}</span>
       <AccountHowInformer />
     </span>
   );
@@ -406,17 +429,15 @@ function BalanceFaqSheet({ open, onClose }: { open: boolean; onClose: () => void
 
 /** Информер у «Баланс»: тултип + кнопка открывает боковую шторку FAQ */
 function BalanceHowInformer({ dark = false }: { dark?: boolean }) {
-  const [tipOpen, setTipOpen] = useState(false);
+  const tip = useHoverTipBridge();
+  const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
   const [faqOpen, setFaqOpen] = useState(false);
 
   return (
     <>
-      <span
-        className="relative inline-flex"
-        onMouseEnter={() => setTipOpen(true)}
-        onMouseLeave={() => setTipOpen(false)}
-      >
+      <span className="relative inline-flex" onMouseEnter={tip.show} onMouseLeave={tip.hideSoon}>
         <button
+          ref={setAnchorEl}
           type="button"
           className={`inline-flex items-center justify-center transition-colors ${
             dark ? 'text-white/50 hover:text-white/80' : 'text-gray-400 hover:text-gray-600'
@@ -424,43 +445,37 @@ function BalanceHowInformer({ dark = false }: { dark?: boolean }) {
           aria-label="Как работает баланс"
           onClick={(event) => {
             event.stopPropagation();
-            setTipOpen((value) => !value);
+            tip.setOpen((value) => !value);
           }}
         >
-          <InfoCircleFill className="h-4 w-4" />
+          <InfoCircleFill className="h-3.5 w-3.5" />
         </button>
-        {tipOpen ? (
-          <div className="absolute left-0 top-full z-50 pt-1.5">
-            <div
-              className={`relative w-[16rem] rounded-xl bg-gray-900 px-3 py-2.5 text-left text-xs font-normal leading-snug text-white shadow-lg ${
-                dark ? 'ring-1 ring-white/15' : ''
-              }`}
-            >
-              <span
-                className="absolute bottom-full left-3 border-x-[7px] border-b-[8px] border-x-transparent border-b-gray-900"
-                aria-hidden
-              />
-              <p className="mb-0">
-                Это деньги, которые мы даём вам на рекламу и продвижение: начисляем каждую неделю как деньги в долг.
-                Их можно тратить так же, как деньги на счёте.
-              </p>
-              <p className="mb-0 mt-1.5">
-                Платить нужно только за то, что вы потратили, — и только в конце недели.
-              </p>
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setTipOpen(false);
-                  setFaqOpen(true);
-                }}
-                className="mt-2.5 flex w-full items-center justify-center rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/15"
-              >
-                Частые вопросы
-              </button>
-            </div>
-          </div>
-        ) : null}
+        <FinanceFloatingTip
+          open={tip.open}
+          anchorEl={anchorEl}
+          onMouseEnter={tip.show}
+          onMouseLeave={tip.hideSoon}
+          widthClass={dark ? 'w-[16rem] ring-1 ring-white/15' : 'w-[16rem]'}
+        >
+          <p className="mb-0">
+            Это деньги, которые мы даём вам на рекламу и продвижение: начисляем каждую неделю как деньги в долг.
+            Их можно тратить так же, как деньги на счёте.
+          </p>
+          <p className="mb-0 mt-1.5">
+            Платить нужно только за то, что вы потратили, — и только в конце недели.
+          </p>
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              tip.hideNow();
+              setFaqOpen(true);
+            }}
+            className="mt-2.5 flex w-full items-center justify-center rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/15"
+          >
+            Частые вопросы
+          </button>
+        </FinanceFloatingTip>
       </span>
       <BalanceFaqSheet open={faqOpen} onClose={() => setFaqOpen(false)} />
     </>
@@ -482,7 +497,7 @@ export function BalanceDarkLabel() {
   return (
     <span className="relative z-10 flex items-center gap-1.5 text-sm">
       <Coins className={`h-5 w-5 shrink-0 ${dark ? 'text-white' : 'text-gray-900'}`} />
-      <span className={dark ? 'text-white/70' : 'text-gray-600'}>{tFinance('balance')}</span>
+      <span className={`text-[16.8px] ${dark ? 'text-white' : 'text-gray-600'}`}>{tFinance('balance')}</span>
       <BalanceHowInformer dark={dark} />
     </span>
   );
@@ -635,18 +650,18 @@ function GrayLightBalanceRows({
 }) {
   const accountRow = (framed: boolean) =>
     framed ? (
-      <div className="flex w-full items-center gap-2 px-4 py-3">
+      <div className="flex w-full items-center gap-2 py-2 pl-3 pr-2">
         <AccountLabel />
         <button
           type="button"
           onClick={onTopUp}
           aria-label="Пополнить счёт"
-          className="group -mr-1.5 inline-flex items-center gap-2 rounded-xl py-1 pl-1 pr-1.5 transition-colors hover:bg-black/[0.04]"
+          className="group -mr-1 inline-flex items-center gap-2 rounded-xl py-0.5 pl-0.5 pr-1 transition-colors hover:bg-black/[0.04]"
         >
-          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#9A41FE] text-white transition-colors group-hover:bg-[#8a38e8]">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#9C45FD] text-white transition-colors group-hover:bg-[#8a38e8]">
             <Plus className="h-4 w-4" />
           </span>
-          <span className="text-lg font-bold tabular-nums text-gray-900">{formatFinanceMoney(accountRub)}</span>
+          <span className="text-[16.8px] font-medium tabular-nums text-black">{formatFinanceMoney(accountRub)}</span>
         </button>
       </div>
     ) : (
@@ -668,15 +683,15 @@ function GrayLightBalanceRows({
     <div className={`text-sm ${balanceInSlot && balanceSlot ? 'flex flex-col' : ''}`}>
       {balanceSlot ? (
         <>
-          <div className="px-3.5 pt-3.5">
+          <div className="px-3 py-2">
             {label}
-            <p className="mb-0 mt-1.5 pb-3 text-[26px] font-bold leading-none tabular-nums tracking-tight text-gray-900">
+            <p className="mb-0 text-[22px] font-semibold leading-7 tabular-nums text-gray-900">
               {formatFinanceMoney(accountRub + balanceRub)}
             </p>
           </div>
           {balanceInSlot ? (
             <div className="flex flex-col gap-1">
-              <div className="rounded-xl bg-[#F0F0F2]">{accountRow(true)}</div>
+              <div className="rounded-xl bg-[#F6F6F8]">{accountRow(true)}</div>
               {balanceSlot}
             </div>
           ) : (

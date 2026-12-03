@@ -322,6 +322,7 @@ export type FinanceMessageKey =
   | 'allChannels'
   | 'campaignCharges'
   | 'account'
+  | 'accountTopups'
   | 'balance'
   | 'bonusReturns'
   | 'expiredBonuses'
@@ -361,6 +362,9 @@ export type FinanceMessageKey =
   | 'contractFew'
   | 'contractMany'
   | 'emptyOps'
+  | 'emptyPeriodTitle'
+  | 'emptyPeriodHint'
+  | 'resetPeriod'
   | 'dateAccrual'
   | 'dateCharge'
   | 'amount'
@@ -448,7 +452,7 @@ type Messages = Record<FinanceMessageKey, string>;
 const RU: Messages = {
   operationsHistory: 'История операций',
   search: 'Поиск',
-  selectPeriod: 'Выбрать период',
+  selectPeriod: 'Период',
   allPeriod: 'Весь период',
   day: 'День',
   week: 'Неделя',
@@ -459,6 +463,7 @@ const RU: Messages = {
   allChannels: 'Все каналы',
   campaignCharges: 'Списания по кампаниям',
   account: 'Счёт',
+  accountTopups: 'Пополнение счёта',
   balance: 'Баланс',
   bonusReturns: 'Возвраты бонусов',
   expiredBonuses: 'Истёкшие бонусы',
@@ -498,6 +503,9 @@ const RU: Messages = {
   contractFew: 'контракта',
   contractMany: 'контрактов',
   emptyOps: 'Пока нет операций',
+  emptyPeriodTitle: 'Нет данных за период',
+  emptyPeriodHint: 'Измените критерии или сбросьте период',
+  resetPeriod: 'Сбросить период',
   dateAccrual: 'Дата начисления',
   dateCharge: 'Дата списания',
   amount: 'Сумма',
@@ -508,11 +516,11 @@ const RU: Messages = {
   nextMonth: 'Следующий месяц',
   unifiedAccount: "Единый счёт",
   resetsOnTuesday: "Обнулится во вторник",
-  weekLimit: "Лимит недели",
+  weekLimit: "Лимит",
   expected: "Ожидается",
   accrued: "Начислено",
-  firstBalancePart: "Первая часть баланса",
-  secondBalancePart: "Вторая часть баланса",
+  firstBalancePart: "Первая часть",
+  secondBalancePart: "Вторая часть",
   bySchedule: "По графику",
   ofLimit: "лимита",
   balanceInCampaigns: "Баланс в кампаниях",
@@ -534,7 +542,7 @@ const RU: Messages = {
   payerInn: "ИНН плательщика",
   endsAt: "Конец действия",
   topupDate: "Дата пополнения",
-  documentNo: "№ документа",
+  documentNo: "Номер документа",
   campaign: "Кампания",
   type: "Тип",
   burnsUntil: "Сгорают до",
@@ -595,6 +603,7 @@ const ZH: Messages = {
   allChannels: '全部渠道',
   campaignCharges: '广告活动扣款',
   account: '账户',
+  accountTopups: '账户充值',
   balance: '余额',
   bonusReturns: '奖金退回',
   expiredBonuses: '已过期奖金',
@@ -634,6 +643,9 @@ const ZH: Messages = {
   contractFew: '份合同',
   contractMany: '份合同',
   emptyOps: '暂无交易',
+  emptyPeriodTitle: '该周期无数据',
+  emptyPeriodHint: '请更改条件或重置周期',
+  resetPeriod: '重置周期',
   dateAccrual: '入账日期',
   dateCharge: '扣款日期',
   amount: '金额',
@@ -731,6 +743,7 @@ const UZ: Messages = {
   allChannels: 'Barcha kanallar',
   campaignCharges: 'Kampaniyalar bo‘yicha yechib olish',
   account: 'Hisob',
+  accountTopups: 'Hisobni to‘ldirish',
   balance: 'Balans',
   bonusReturns: 'Bonus qaytarishlari',
   expiredBonuses: 'Muddati o‘tgan bonuslar',
@@ -770,6 +783,9 @@ const UZ: Messages = {
   contractFew: 'shartnoma',
   contractMany: 'shartnoma',
   emptyOps: "Hali operatsiyalar yo‘q",
+  emptyPeriodTitle: "Davr uchun ma'lumot yo‘q",
+  emptyPeriodHint: 'Mezonlarni o‘zgartiring yoki davrni tiklang',
+  resetPeriod: 'Davrni tiklash',
   dateAccrual: 'Hisoblanish sanasi',
   dateCharge: 'Yechib olish sanasi',
   amount: 'Summa',
@@ -867,6 +883,7 @@ const KK: Messages = {
   allChannels: 'Барлық арналар',
   campaignCharges: 'Науқандар бойынша есептен шығару',
   account: 'Шот',
+  accountTopups: 'Шотты толықтыру',
   balance: 'Баланс',
   bonusReturns: 'Бонус қайтарулары',
   expiredBonuses: 'Мерзімі өткен бонустар',
@@ -906,6 +923,9 @@ const KK: Messages = {
   contractFew: 'келісімшарт',
   contractMany: 'келісімшарт',
   emptyOps: 'Әзірге операциялар жоқ',
+  emptyPeriodTitle: 'Кезеңде деректер жоқ',
+  emptyPeriodHint: 'Шарттарды өзгертіңіз немесе кезеңді қалпына келтіріңіз',
+  resetPeriod: 'Кезеңді қалпына келтіру',
   dateAccrual: 'Есептеу күні',
   dateCharge: 'Есептен шығару күні',
   amount: 'Сома',
@@ -1003,6 +1023,7 @@ const KA: Messages = {
   allChannels: 'ყველა არხი',
   campaignCharges: 'კამპანიების ჩამოწერები',
   account: 'ანგარიში',
+  accountTopups: 'ანგარიშის შევსება',
   balance: 'ბალანსი',
   bonusReturns: 'ბონუსების დაბრუნება',
   expiredBonuses: 'ვადაგასული ბონუსები',
@@ -1042,6 +1063,9 @@ const KA: Messages = {
   contractFew: 'ხელშეკრულება',
   contractMany: 'ხელშეკრულება',
   emptyOps: 'ოპერაციები ჯერ არ არის',
+  emptyPeriodTitle: 'პერიოდში მონაცემები არ არის',
+  emptyPeriodHint: 'შეცვალეთ კრიტერიუმები ან გადააყენეთ პერიოდი',
+  resetPeriod: 'პერიოდის გადაყენება',
   dateAccrual: 'დარიცხვის თარიღი',
   dateCharge: 'ჩამოწერის თარიღი',
   amount: 'თანხა',
@@ -1139,6 +1163,7 @@ const AM: Messages = {
   allChannels: 'ሁሉም ቻናሎች',
   campaignCharges: 'ከዘመቻዎች ቅናሾች',
   account: 'መለያ',
+  accountTopups: 'መለያ ሙላ',
   balance: 'ቀሪ ሂሳብ',
   bonusReturns: 'የቦነስ መመለሶች',
   expiredBonuses: 'ያለፉ ቦነሶች',
@@ -1178,6 +1203,9 @@ const AM: Messages = {
   contractFew: 'ኮንትራቶች',
   contractMany: 'ኮንትራቶች',
   emptyOps: 'ገና ግብይቶች የሉም',
+  emptyPeriodTitle: 'ለጊዜው ምንም ውሂብ የለም',
+  emptyPeriodHint: 'መስፈርቶችን ይቀይሩ ወይም ጊዜውን ዳግም ያስጀምሩ',
+  resetPeriod: 'ጊዜውን ዳግም አስጀምር',
   dateAccrual: 'የተጨማሪ ቀን',
   dateCharge: 'የቅናሽ ቀን',
   amount: 'መጠን',

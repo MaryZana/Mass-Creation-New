@@ -7,9 +7,11 @@ import {
   Calendar,
   Check,
   ChevronDown,
+  Clock,
   Coins,
   CreditCard,
   Download,
+  FileIcon,
   Gift,
   HelpCircle,
   InfoCircleFill,
@@ -35,6 +37,7 @@ import {
   financeUnifiedHasOwnHeader,
   readFinanceUnifiedVariant,
 } from '../components/FinanceBalanceLabel';
+import { FinanceFloatingTip } from '../components/FinanceFloatingTip';
 import { useDismissibleHoverTooltip, useFeatureVideoGuide } from '../components/FeatureVideoGuide';
 import { PROMOTION_ACCOUNT_BALANCE_BY_PROFILE } from '../components/AppHeader';
 import { isSpecialContractorProfile, useProfile } from '../components/ProfileContext';
@@ -120,15 +123,15 @@ const FINANCE_TITLE_GUIDE = {
   src: UNIFIED_ACCOUNT_VIDEO_SRC,
 } as const;
 
-/** RITM RtChipsAction · cloudy / base / sm — без @dpa, как MultiSelect chipsAction */
+/** RITM RtChipsAction · Grayscale / MD — Figma Финансы 22:14820 */
 const RITM_CHIPS_ACTION_CLASS =
-  'inline-flex h-9 w-max items-center justify-between gap-1.5 whitespace-nowrap rounded-xl border-0 bg-[#F6F6F8] px-3 text-sm font-medium text-gray-900 transition-colors hover:bg-[#EEEEF1]';
+  'inline-flex h-9 w-max items-center justify-between gap-1.5 whitespace-nowrap rounded-[10px] border-0 bg-[#F0F0F2] px-2.5 text-sm font-medium tracking-[0.3px] text-gray-900 transition-colors hover:bg-[#E8E8EC]';
 const RITM_CHIPS_ACTION_SM_CLASS =
-  'inline-flex h-7 w-max items-center justify-between gap-1 whitespace-nowrap rounded-lg border-0 bg-[#F6F6F8] px-2.5 text-xs font-medium text-gray-900';
-const RITM_CHIPS_ACTION_OPEN_CLASS = 'bg-[#EEEEF1]';
+  'inline-flex h-7 w-max items-center justify-between gap-1 whitespace-nowrap rounded-lg border-0 bg-[#F0F0F2] px-2.5 text-xs font-medium text-gray-900';
+const RITM_CHIPS_ACTION_OPEN_CLASS = 'bg-[#E8E8EC]';
 const RITM_CHIPS_ACTION_SM_OPEN_CLASS = 'bg-[#EFEFF2]';
-const RITM_CHIPS_CHEVRON_CLASS = 'h-4 w-4 shrink-0 text-gray-400 transition-transform duration-200';
-const RITM_CHIPS_CHEVRON_SM_CLASS = 'h-3.5 w-3.5 shrink-0 text-gray-400 transition-transform duration-200';
+const RITM_CHIPS_CHEVRON_CLASS = 'h-4 w-4 shrink-0 text-gray-900 transition-transform duration-200';
+const RITM_CHIPS_CHEVRON_SM_CLASS = 'h-3.5 w-3.5 shrink-0 text-gray-900 transition-transform duration-200';
 function ritmChipsActionClass(size: 'md' | 'sm' = 'md') {
   return size === 'sm' ? RITM_CHIPS_ACTION_SM_CLASS : RITM_CHIPS_ACTION_CLASS;
 }
@@ -138,14 +141,101 @@ function ritmChipsActionOpenClass(size: 'md' | 'sm' = 'md') {
 function ritmChipsChevronClass(size: 'md' | 'sm' = 'md') {
   return size === 'sm' ? RITM_CHIPS_CHEVRON_SM_CLASS : RITM_CHIPS_CHEVRON_CLASS;
 }
-/** RITM RtFormFieldText · neutral / filling / sm */
+/** RITM Form-Field / Normal / MD — Figma Финансы 22:14820 */
 const RITM_SEARCH_FIELD_CLASS =
-  'h-9 w-full rounded-xl border border-transparent bg-[#F6F6F8] py-1.5 pl-9 pr-3 text-sm font-medium text-gray-900 outline-none transition-colors placeholder:text-gray-400 hover:bg-[#EEEEF1] focus:border-black focus:bg-white focus:ring-0';
+  'h-9 w-full rounded-[10px] border border-transparent bg-[#F6F6F8] py-1 pl-10 pr-3 text-sm font-medium tracking-[0.3px] text-gray-900 outline-none transition-colors placeholder:text-gray-900/40 hover:bg-[#EEEEF1] focus:border-transparent focus:bg-[#EEEEF1] focus:ring-0';
 /** RITM RtButton · cloudy / base / sm */
 const RITM_BUTTON_CLOUDY_CLASS =
-  'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#F6F6F8] px-3 text-sm font-medium text-gray-900 transition-colors hover:bg-[#EEEEF1]';
+  'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-[#F6F6F8] px-3 text-sm font-medium text-gray-900 transition-colors hover:bg-[#EEEEF1]';
 const RITM_DROPDOWN_MENU_CLASS =
   'fixed z-[200] w-max overflow-hidden rounded-xl border border-gray-200 bg-white p-1 shadow-xl';
+
+function RitmIconSearch({ className = '' }: { className?: string }) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
+      <path
+        d="M14.3333 14.3333L11.3333 11.3333M12.6667 7.33333C12.6667 10.2789 10.2789 12.6667 7.33333 12.6667C4.38781 12.6667 2 10.2789 2 7.33333C2 4.38781 4.38781 2 7.33333 2C10.2789 2 12.6667 4.38781 12.6667 7.33333Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function RitmIconCalendar({ className = '' }: { className?: string }) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
+      <path
+        d="M11.3333 1.33333V4M4.66667 1.33333V4"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M2 6.66667H14M2.15615 10.9879L1.86595 6.05461C1.7966 4.87565 1.76193 4.28616 1.96993 3.83276C2.15274 3.43426 2.46144 3.10687 2.84852 2.90097C3.28893 2.66667 3.87943 2.66667 5.06043 2.66667H10.9396C12.1206 2.66667 12.7111 2.66667 13.1515 2.90097C13.5386 3.10687 13.8473 3.43426 14.0301 3.83276C14.2381 4.28616 14.2034 4.87565 14.134 6.05461L13.8438 10.9879C13.7815 12.0481 13.7503 12.5782 13.524 12.9805C13.3248 13.3347 13.0225 13.6197 12.6573 13.7978C12.2424 14 11.7114 14 10.6494 14H5.35063C4.2886 14 3.75759 14 3.34271 13.7978C2.97749 13.6197 2.67516 13.3347 2.47597 12.9805C2.2497 12.5782 2.21851 12.0481 2.15615 10.9879Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/** RITM TypographyIcon-funnel — empty period state */
+function RitmIconFunnel({ className = '' }: { className?: string }) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
+      <path
+        d="M2.66669 3.33333H13.3334L9.00002 8.33333V12.6667L7.00002 13.6667V8.33333L2.66669 3.33333Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function FinancePeriodEmptyState({ onReset }: { onReset: () => void }) {
+  const { t } = useFinanceLocale();
+  return (
+    <div className="flex min-h-[280px] w-full flex-col items-center justify-center px-3 py-12">
+      <div className="flex flex-col items-center gap-3 pb-3">
+        <div
+          className="flex h-7 w-7 items-center justify-center rounded-[6px] bg-[#F0F0F2] text-[#63616C]"
+          aria-hidden
+        >
+          <RitmIconFunnel className="h-4 w-4" />
+        </div>
+        <div className="flex flex-col items-center text-center">
+          <p className="mb-0 text-sm font-medium tracking-[0.3px] text-gray-900">{t('emptyPeriodTitle')}</p>
+          <p className="mb-0 text-sm font-medium tracking-[0.3px] text-black/65">{t('emptyPeriodHint')}</p>
+        </div>
+        <button
+          type="button"
+          onClick={onReset}
+          className="inline-flex min-h-7 items-center justify-center rounded-[6px] bg-[#F0F0F2] px-2.5 py-1 text-sm font-medium tracking-[0.3px] text-gray-900 transition-colors hover:bg-[#E8E8EC]"
+        >
+          {t('resetPeriod')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function RitmIconChevronDown({ className = '' }: { className?: string }) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
+      <path
+        d="M3.33333 6L7.88686 10.5535C7.92646 10.5931 7.94627 10.613 7.9691 10.6204C7.98918 10.6269 8.01082 10.6269 8.0309 10.6204C8.05373 10.613 8.07354 10.5931 8.11314 10.5535L12.6667 6"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 type FinanceDropdownOption = {
   value: string;
@@ -153,6 +243,66 @@ type FinanceDropdownOption = {
   dividerBefore?: boolean;
   infoTooltip?: string;
 };
+
+/** RITM select · single: круг 20px, выбранный — фиолетовый + белая точка */
+function RitmRadioMark({ selected }: { selected: boolean }) {
+  return (
+    <span
+      className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+        selected
+          ? 'border-[#9C45FD] bg-[#9C45FD]'
+          : 'border-[#F0F0F2] bg-transparent group-hover:border-[#9C45FD]'
+      }`}
+      aria-hidden
+    >
+      {selected ? <span className="block h-2.5 w-2.5 rounded-full bg-white" /> : null}
+    </span>
+  );
+}
+
+/** RITM RtCheckbox · квадрат ~20px + галочка (мультиселект) */
+function RitmCheckboxMark({
+  selected,
+  indeterminate = false,
+}: {
+  selected: boolean;
+  indeterminate?: boolean;
+}) {
+  const on = selected || indeterminate;
+  return (
+    <span
+      className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border-2 transition-colors ${
+        on
+          ? 'border-[#9C45FD] bg-[#9C45FD] text-white'
+          : 'border-[#F0F0F2] bg-transparent group-hover:border-[#9C45FD]'
+      }`}
+      aria-hidden
+    >
+      {indeterminate ? (
+        <span className="block h-0.5 w-2.5 rounded-full bg-white" />
+      ) : selected ? (
+        <svg viewBox="0 0 12 12" className="h-3 w-3" aria-hidden>
+          <path
+            d="M2.5 6.2 4.8 8.5 9.5 3.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ) : null}
+    </span>
+  );
+}
+
+const RITM_SELECT_OPTION_CLASS =
+  'group flex min-h-9 w-full items-center gap-3 rounded-[10px] px-2 py-1.5 text-left text-sm font-medium tracking-[0.3px] text-gray-900 transition-colors hover:bg-[#F6F6F8]';
+const RITM_SELECT_MENU_PANEL_CLASS =
+  '!flex !max-h-[min(320px,calc(100vh-24px))] !flex-col !overflow-hidden !rounded-[16px] !border-[#F0F0F2] !p-0 !shadow-[0_8px_24px_rgba(0,0,0,0.12)]';
+const RITM_SELECT_MENU_MIN_WIDTH = 281;
+const RITM_SELECT_CLEAR_BTN_CLASS =
+  'inline-flex shrink-0 items-center justify-center rounded-full bg-white text-black transition-opacity hover:bg-white/90';
 
 function FinanceDropdown({
   value,
@@ -165,6 +315,7 @@ function FinanceDropdown({
   presentation = 'menu',
   sheetContainer = null,
   clearValue,
+  removable = true,
   'aria-label': ariaLabel,
 }: {
   value: string;
@@ -178,6 +329,8 @@ function FinanceDropdown({
   sheetContainer?: HTMLElement | null;
   /** Если задано и value !== clearValue — чип со сбросом (чёрный крестик) */
   clearValue?: string;
+  /** false — как isRemovable={false}: всегда chevron, без крестика */
+  removable?: boolean;
   'aria-label'?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -186,7 +339,7 @@ function FinanceDropdown({
   const [menuPos, setMenuPos] = useState<{ top: number; left: number; width: number } | null>(null);
   const selected = options.find((opt) => opt.value === value) ?? options[0];
   const useSheet = presentation === 'sheet';
-  const isFiltered = clearValue != null && value !== clearValue;
+  const isFiltered = removable && clearValue != null && value !== clearValue;
 
   useLayoutEffect(() => {
     if (useSheet || !open || !rootRef.current) {
@@ -196,7 +349,7 @@ function FinanceDropdown({
     const update = () => {
       const rect = rootRef.current?.getBoundingClientRect();
       if (!rect) return;
-      setMenuPos({ top: rect.bottom + 6, left: rect.left, width: rect.width });
+      setMenuPos({ top: rect.bottom + 4, left: rect.left, width: rect.width });
     };
     update();
     window.addEventListener('resize', update);
@@ -234,8 +387,8 @@ function FinanceDropdown({
   const triggerClass = isFiltered
     ? `inline-flex w-max items-center justify-between gap-1 whitespace-nowrap border-0 bg-black text-white transition-colors hover:bg-[#1A1A1A] ${
         size === 'sm'
-          ? `h-7 rounded-lg py-0 pl-2.5 pr-1 text-xs font-medium ${chip ? 'rounded-full' : ''}`
-          : `h-9 rounded-xl py-0 pl-3 pr-1.5 text-sm font-medium ${chip ? 'rounded-full' : ''}`
+          ? 'h-7 rounded-[10px] py-0 pl-2.5 pr-1 text-xs font-medium'
+          : 'h-9 rounded-[10px] py-0 pl-3 pr-1.5 text-sm font-medium'
       }`
     : `${
         chip
@@ -260,9 +413,8 @@ function FinanceDropdown({
         >
           <span className="truncate">{selected?.label}</span>
           {!isFiltered ? (
-            <ChevronDown
+            <RitmIconChevronDown
               className={`${ritmChipsChevronClass(size)} ${open ? 'rotate-180' : ''}`}
-              aria-hidden
             />
           ) : null}
         </button>
@@ -274,9 +426,7 @@ function FinanceDropdown({
               onChange?.(clearValue);
               setOpen(false);
             }}
-            className={`inline-flex shrink-0 items-center justify-center rounded-full bg-white/20 text-white transition-opacity hover:bg-white/30 ${
-              size === 'sm' ? 'h-4 w-4' : 'h-5 w-5'
-            }`}
+            className={`${RITM_SELECT_CLEAR_BTN_CLASS} ${size === 'sm' ? 'h-4 w-4' : 'h-5 w-5'}`}
           >
             <X className={size === 'sm' ? 'h-2.5 w-2.5' : 'h-3 w-3'} aria-hidden />
           </button>
@@ -303,12 +453,12 @@ function FinanceDropdown({
                     role="option"
                     aria-selected={isSelected}
                     onClick={() => pick(opt.value)}
-                    className={`flex w-full items-center gap-3 px-4 py-3.5 text-left text-[15px] transition-colors active:bg-[#F2F2F7] ${
+                    className={`group flex w-full items-center gap-3 px-4 py-3.5 text-left text-[15px] font-medium tracking-[0.3px] text-gray-900 transition-colors active:bg-[#F2F2F7] ${
                       index > 0 && !opt.dividerBefore ? 'border-t border-gray-100' : ''
-                    } ${isSelected ? 'font-semibold text-gray-900' : 'font-medium text-gray-900'}`}
+                    }`}
                   >
+                    <RitmRadioMark selected={isSelected} />
                     <span className="min-w-0 flex-1">{opt.label}</span>
-                    {isSelected ? <Check className="h-5 w-5 shrink-0 text-[#9A41FE]" aria-hidden /> : null}
                   </button>
                 </React.Fragment>
               );
@@ -319,49 +469,51 @@ function FinanceDropdown({
         ? createPortal(
             <div
               ref={menuRef}
-              style={{ top: menuPos.top, left: menuPos.left, minWidth: menuPos.width }}
-              className={`${RITM_DROPDOWN_MENU_CLASS} ${menuClassName}`}
+              style={{
+                top: menuPos.top,
+                left: menuPos.left,
+                minWidth: Math.max(menuPos.width, RITM_SELECT_MENU_MIN_WIDTH),
+              }}
+              className={`${RITM_DROPDOWN_MENU_CLASS} ${RITM_SELECT_MENU_PANEL_CLASS} ${menuClassName}`}
               role="listbox"
               aria-label={ariaLabel}
             >
-              {options.map((opt) => {
-                const isSelected = opt.value === value;
-                return (
-                  <React.Fragment key={opt.value}>
-                    {opt.dividerBefore ? (
-                      <div className="my-1.5 border-t border-gray-100" role="separator" />
-                    ) : null}
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={isSelected}
-                      onClick={() => pick(opt.value)}
-                      className={`flex w-full items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-sm transition-colors hover:bg-gray-50 ${
-                        isSelected ? 'bg-[#F3E8FF] font-medium text-gray-900' : 'text-gray-900'
-                      }`}
-                    >
-                      <span className="flex w-4 shrink-0 justify-center">
-                        {isSelected ? <Check className="h-4 w-4 text-[#9A41FE]" aria-hidden /> : null}
-                      </span>
-                      <span>{opt.label}</span>
-                      {opt.infoTooltip ? (
-                        <span className="tooltip shrink-0">
-                          <span
-                            className="inline-flex text-gray-400"
-                            aria-label={opt.infoTooltip}
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <InfoCircleFill className="h-4 w-4" aria-hidden />
-                          </span>
-                          <span className="tooltip-text !bottom-auto !left-auto !right-0 !top-full !mt-1.5 !w-[14rem] !max-w-[14rem] !translate-x-0 !whitespace-normal !py-2 !px-2.5 !text-left text-xs !font-normal !leading-snug">
-                            {opt.infoTooltip}
-                          </span>
-                        </span>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
+                {options.map((opt) => {
+                  const isSelected = opt.value === value;
+                  return (
+                    <React.Fragment key={opt.value}>
+                      {opt.dividerBefore ? (
+                        <div className="my-1 border-t border-[#F0F0F2]" role="separator" />
                       ) : null}
-                    </button>
-                  </React.Fragment>
-                );
-              })}
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onClick={() => pick(opt.value)}
+                        className={RITM_SELECT_OPTION_CLASS}
+                      >
+                        <RitmRadioMark selected={isSelected} />
+                        <span className="min-w-0 flex-1 whitespace-nowrap">{opt.label}</span>
+                        {opt.infoTooltip ? (
+                          <span className="tooltip shrink-0">
+                            <span
+                              className="inline-flex text-gray-400"
+                              aria-label={opt.infoTooltip}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <InfoCircleFill className="h-4 w-4" aria-hidden />
+                            </span>
+                            <span className="tooltip-text !bottom-auto !left-auto !right-0 !top-full !mt-1.5 !w-[14rem] !max-w-[14rem] !translate-x-0 !whitespace-normal !py-2 !px-2.5 !text-left text-xs !font-normal !leading-snug">
+                              {opt.infoTooltip}
+                            </span>
+                          </span>
+                        ) : null}
+                      </button>
+                    </React.Fragment>
+                  );
+                })}
+              </div>
             </div>,
             document.body,
           )
@@ -439,7 +591,7 @@ function FinanceMultiDropdown({
     const update = () => {
       const rect = rootRef.current?.getBoundingClientRect();
       if (!rect) return;
-      setMenuPos({ top: rect.bottom + 6, left: rect.left, width: rect.width });
+      setMenuPos({ top: rect.bottom + 4, left: rect.left, width: rect.width });
     };
     update();
     window.addEventListener('resize', update);
@@ -482,7 +634,9 @@ function FinanceMultiDropdown({
 
   const triggerClass = isFiltered
     ? `inline-flex w-max items-center justify-between gap-1 whitespace-nowrap border-0 bg-black text-white transition-colors hover:bg-[#1A1A1A] ${
-        size === 'sm' ? 'h-7 rounded-lg py-0 pl-2.5 pr-1 text-xs font-medium' : 'h-9 rounded-xl py-0 pl-3 pr-1.5 text-sm font-medium'
+        size === 'sm'
+          ? 'h-7 rounded-[10px] py-0 pl-2.5 pr-1 text-xs font-medium'
+          : 'h-9 rounded-[10px] py-0 pl-3 pr-1.5 text-sm font-medium tracking-[0.3px]'
       }`
     : `${ritmChipsActionClass(size)} ${open ? ritmChipsActionOpenClass(size) : ''}`;
 
@@ -500,30 +654,18 @@ function FinanceMultiDropdown({
             type="button"
             role="option"
             aria-selected={isSelected}
+            aria-checked={isSelected}
             onClick={() => toggle(opt.value)}
             className={
               sheet
-                ? `flex w-full items-center gap-3 px-4 py-3.5 text-left text-[15px] transition-colors active:bg-[#F2F2F7] ${
+                ? `group flex w-full items-center gap-3 px-4 py-3.5 text-left text-[15px] font-medium tracking-[0.3px] text-gray-900 transition-colors active:bg-[#F2F2F7] ${
                     index > 0 ? 'border-t border-gray-100' : ''
-                  } ${isSelected ? 'font-semibold text-gray-900' : 'font-medium text-gray-900'}`
-                : `flex w-full items-start gap-2 rounded-lg px-3 py-2.5 text-left text-sm transition-colors hover:bg-gray-50 ${
-                    isSelected ? 'bg-[#F3E8FF] font-medium text-gray-900' : 'text-gray-900'
                   }`
+                : RITM_SELECT_OPTION_CLASS
             }
           >
-            {sheet ? (
-              <>
-                <span className="min-w-0 flex-1 whitespace-normal leading-snug">{opt.label}</span>
-                {isSelected ? <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#9A41FE]" aria-hidden /> : null}
-              </>
-            ) : (
-              <>
-                <span className="mt-0.5 flex w-4 shrink-0 justify-center">
-                  {isSelected ? <Check className="h-4 w-4 text-[#9A41FE]" aria-hidden /> : null}
-                </span>
-                <span className="min-w-0 flex-1 whitespace-normal leading-snug">{opt.label}</span>
-              </>
-            )}
+            <RitmCheckboxMark selected={isSelected} />
+            <span className="min-w-0 flex-1 whitespace-normal leading-snug">{opt.label}</span>
           </button>
         );
       })
@@ -658,12 +800,11 @@ function FinanceMultiDropdown({
           }`}
         >
           <span className="truncate">
-            {isFiltered ? formatMultiChipLabel(selectedLabels) : placeholder}
+            {isFiltered ? formatMultiChipLabel(selectedLabels, { onDark: true }) : placeholder}
           </span>
           {!isFiltered ? (
-            <ChevronDown
+            <RitmIconChevronDown
               className={`${ritmChipsChevronClass(size)} ${open ? 'rotate-180' : ''}`}
-              aria-hidden
             />
           ) : null}
         </button>
@@ -672,9 +813,7 @@ function FinanceMultiDropdown({
             type="button"
             aria-label="Сбросить"
             onClick={clear}
-            className={`inline-flex shrink-0 items-center justify-center rounded-full bg-white/20 text-white transition-opacity hover:bg-white/30 ${
-              size === 'sm' ? 'h-4 w-4' : 'h-5 w-5'
-            }`}
+            className={`${RITM_SELECT_CLEAR_BTN_CLASS} ${size === 'sm' ? 'h-4 w-4' : 'h-5 w-5'}`}
           >
             <X className={size === 'sm' ? 'h-2.5 w-2.5' : 'h-3 w-3'} aria-hidden />
           </button>
@@ -701,21 +840,21 @@ function FinanceMultiDropdown({
               style={{
                 top: menuPos.top,
                 left: menuPos.left,
-                minWidth: Math.max(menuPos.width, 280),
+                minWidth: Math.max(menuPos.width, RITM_SELECT_MENU_MIN_WIDTH),
                 maxWidth: 'min(420px, calc(100vw - 24px))',
               }}
-              className={`${RITM_DROPDOWN_MENU_CLASS} !flex ${
-                visibleGroups.length > 0
-                  ? '!max-h-[min(460px,calc(100vh-24px))]'
-                  : '!max-h-[min(320px,calc(100vh-24px))]'
-              } !flex-col !overflow-hidden !p-0`}
+              className={`${RITM_DROPDOWN_MENU_CLASS} ${RITM_SELECT_MENU_PANEL_CLASS} ${
+                visibleGroups.length > 0 ? '!max-h-[min(460px,calc(100vh-24px))]' : ''
+              }`}
               role="listbox"
               aria-label={ariaLabel}
               aria-multiselectable="true"
             >
               {searchField}
               {quickGroupsBlock}
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1">{optionsList(false)}</div>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
+                {optionsList(false)}
+              </div>
             </div>,
             document.body,
           )
@@ -730,7 +869,7 @@ function TopupStatusFilter({
   size = 'md',
   presentation = 'menu',
   sheetContainer = null,
-  clearValue,
+  clearValue = 'all',
 }: {
   value: 'all' | TopupStatus;
   onChange: (value: 'all' | TopupStatus) => void;
@@ -743,9 +882,12 @@ function TopupStatusFilter({
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null);
-  const selected = TOPUP_STATUS_OPTIONS.find((opt) => opt.value === value) ?? TOPUP_STATUS_OPTIONS[0];
+  const selectedLabel =
+    value === 'all'
+      ? 'Все статусы'
+      : (TOPUP_STATUS_FILTER_OPTIONS.find((opt) => opt.value === value)?.label ?? 'Все статусы');
   const useSheet = presentation === 'sheet';
-  const isFiltered = clearValue != null && value !== clearValue;
+  const isFiltered = value !== clearValue;
 
   useLayoutEffect(() => {
     if (useSheet || !open || !rootRef.current) {
@@ -755,7 +897,7 @@ function TopupStatusFilter({
     const update = () => {
       const rect = rootRef.current?.getBoundingClientRect();
       if (!rect) return;
-      setMenuPos({ top: rect.bottom + 6, left: rect.left });
+      setMenuPos({ top: rect.bottom + 4, left: rect.left });
     };
     update();
     window.addEventListener('resize', update);
@@ -790,13 +932,17 @@ function TopupStatusFilter({
     setOpen(false);
   };
 
+  const triggerClass = isFiltered
+    ? `inline-flex w-max items-center justify-between gap-1 whitespace-nowrap border-0 bg-black text-white transition-colors hover:bg-[#1A1A1A] ${
+        size === 'sm'
+          ? 'h-7 rounded-[10px] py-0 pl-2.5 pr-1 text-xs font-medium'
+          : 'h-9 rounded-[10px] py-0 pl-3 pr-1.5 text-sm font-medium'
+      }`
+    : `${ritmChipsActionClass(size)} ${open ? ritmChipsActionOpenClass(size) : ''}`;
+
   return (
     <div className="relative w-max" ref={rootRef}>
-      <div
-        className={`${ritmChipsActionClass(size)} ${open ? ritmChipsActionOpenClass(size) : ''} ${
-          isFiltered ? (size === 'sm' ? '!pr-1' : '!pr-1.5') : ''
-        }`}
-      >
+      <div className={triggerClass}>
         <button
           type="button"
           aria-label="Статус пополнения"
@@ -807,7 +953,7 @@ function TopupStatusFilter({
             isFiltered ? 'pr-1' : 'w-full justify-between'
           }`}
         >
-          <span className="truncate">{selected.label}</span>
+          <span className="truncate">{selectedLabel}</span>
           {!isFiltered ? (
             <ChevronDown
               className={`${ritmChipsChevronClass(size)} ${open ? 'rotate-180' : ''}`}
@@ -823,9 +969,7 @@ function TopupStatusFilter({
               onChange(clearValue);
               setOpen(false);
             }}
-            className={`inline-flex shrink-0 items-center justify-center rounded-full bg-black text-white transition-opacity hover:opacity-80 ${
-              size === 'sm' ? 'h-4 w-4' : 'h-5 w-5'
-            }`}
+            className={`${RITM_SELECT_CLEAR_BTN_CLASS} ${size === 'sm' ? 'h-4 w-4' : 'h-5 w-5'}`}
           >
             <X className={size === 'sm' ? 'h-2.5 w-2.5' : 'h-3 w-3'} aria-hidden />
           </button>
@@ -839,7 +983,7 @@ function TopupStatusFilter({
           container={sheetContainer}
         >
           <div className="overflow-hidden rounded-2xl bg-white" role="listbox" aria-label="Статус пополнения">
-            {TOPUP_STATUS_OPTIONS.map((opt, index) => {
+            {TOPUP_STATUS_FILTER_OPTIONS.map((opt, index) => {
               const isSelected = opt.value === value;
               return (
                 <button
@@ -848,12 +992,12 @@ function TopupStatusFilter({
                   role="option"
                   aria-selected={isSelected}
                   onClick={() => pick(opt.value)}
-                  className={`flex w-full items-center gap-3 px-4 py-3.5 text-left text-[15px] transition-colors active:bg-[#F2F2F7] ${
+                  className={`group flex w-full items-center gap-3 px-4 py-3.5 text-left text-[15px] font-medium tracking-[0.3px] text-gray-900 transition-colors active:bg-[#F2F2F7] ${
                     index > 0 ? 'border-t border-gray-100' : ''
-                  } ${isSelected ? 'font-semibold text-gray-900' : 'font-medium text-gray-900'}`}
+                  }`}
                 >
+                  <RitmRadioMark selected={isSelected} />
                   <span className="min-w-0 flex-1">{opt.label}</span>
-                  {isSelected ? <Check className="h-5 w-5 shrink-0 text-[#9A41FE]" aria-hidden /> : null}
                 </button>
               );
             })}
@@ -863,28 +1007,29 @@ function TopupStatusFilter({
         ? createPortal(
             <div
               ref={menuRef}
-              style={{ top: menuPos.top, left: menuPos.left }}
-              className={RITM_DROPDOWN_MENU_CLASS}
+              style={{ top: menuPos.top, left: menuPos.left, minWidth: RITM_SELECT_MENU_MIN_WIDTH }}
+              className={`${RITM_DROPDOWN_MENU_CLASS} ${RITM_SELECT_MENU_PANEL_CLASS}`}
               role="listbox"
               aria-label="Статус пополнения"
             >
-              {TOPUP_STATUS_OPTIONS.map((opt) => {
-                const isSelected = opt.value === value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    onClick={() => pick(opt.value)}
-                    className={`flex w-full whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-sm text-gray-900 transition-colors hover:bg-gray-50 ${
-                      isSelected ? 'bg-[#F3E8FF] font-medium' : ''
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
+                {TOPUP_STATUS_FILTER_OPTIONS.map((opt) => {
+                  const isSelected = opt.value === value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => pick(opt.value)}
+                      className={RITM_SELECT_OPTION_CLASS}
+                    >
+                      <RitmRadioMark selected={isSelected} />
+                      <span className="min-w-0 flex-1 whitespace-nowrap">{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>,
             document.body,
           )
@@ -926,7 +1071,7 @@ function FinanceTitleHelp({
       <button
         type="button"
         onClick={useSheet ? () => setSheetOpen(true) : undefined}
-        className="inline-flex cursor-help items-center justify-center text-gray-400 transition-colors hover:text-gray-600"
+        className="inline-flex cursor-help items-center justify-center text-[#9191A0] transition-colors hover:text-gray-600"
         aria-label="Информация и видеоинструкция по финансам"
         aria-expanded={useSheet ? sheetOpen : tip.show}
         aria-haspopup={useSheet ? 'dialog' : undefined}
@@ -1026,10 +1171,11 @@ function FinanceHistoryMoreMenu() {
   return (
     <button
       type="button"
-      className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-black/[0.04] hover:text-gray-600"
+      className="ml-auto inline-flex h-7 shrink-0 items-center justify-center gap-0 rounded-md px-1.5 py-1 text-sm font-medium tracking-[0.3px] text-gray-900 transition-colors hover:bg-black/[0.04]"
       aria-label="Скачать Excel"
     >
-      <Download className="h-4 w-4" aria-hidden />
+      <span className="px-1">Excel</span>
+      <Download className="h-4 w-4 shrink-0" aria-hidden />
     </button>
   );
 }
@@ -1125,7 +1271,6 @@ type FinanceChannel = 'promotion' | 'media' | 'wibes';
 const FINANCE_CHANNEL_OPTIONS = (): { id: FinanceChannel; label: string }[] => [
   { id: 'promotion', label: tFinance('promotion') },
   { id: 'media', label: tFinance('media') },
-  { id: 'wibes', label: tFinance('influence') },
 ];
 
 const FINANCE_CHANNEL_LABEL: Record<FinanceChannel, string> = {
@@ -1134,27 +1279,19 @@ const FINANCE_CHANNEL_LABEL: Record<FinanceChannel, string> = {
   get wibes() { return tFinance('influence'); },
 };
 
-function formatMultiChipLabel(labels: string[]): React.ReactNode {
+function formatMultiChipLabel(
+  labels: string[],
+  opts: { onDark?: boolean } = {},
+): React.ReactNode {
   if (labels.length === 0) return null;
+  const plusClass = opts.onDark ? 'font-medium text-white/55' : 'font-medium text-gray-400';
   return labels.map((label, index) => (
     <React.Fragment key={`${label}-${index}`}>
-      {index > 0 ? <span className="font-medium text-gray-400"> + </span> : null}
+      {index > 0 ? <span className={plusClass}> + </span> : null}
       <span>{label}</span>
     </React.Fragment>
   ));
 }
-
-type MediaExpenseTag = 'pause' | 'fraud';
-
-const MEDIA_EXPENSE_TAG_LABEL: Record<MediaExpenseTag, string> = {
-  get pause() { return tFinance('pauseCharge'); },
-  get fraud() { return tFinance('fraudCharge'); },
-};
-
-const MEDIA_EXPENSE_TAG_TONE: Record<MediaExpenseTag, string> = {
-  pause: 'bg-[#F3F5F8] text-gray-600',
-  fraud: 'bg-[#F3F5F8] text-gray-600',
-};
 
 type ExpenseRow = {
   id?: string;
@@ -1162,13 +1299,77 @@ type ExpenseRow = {
   campaignName: string;
   campaignType: string;
   channel: FinanceChannel;
-  mediaTag?: MediaExpenseTag;
   debitDate: string;
+  /** Время списания HH:MM — как в RITM-строке Figma */
+  debitTime?: string;
   source: string;
   amountRub: number;
   documentNo: number | null;
   isCorrection?: boolean;
 };
+
+function formatExpenseChargeMoney(amount: number): string {
+  return `−${formatFinanceMoney(Math.abs(amount))}`;
+}
+
+function copyPlainText(text: string) {
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.position = 'fixed';
+  area.style.left = '-9999px';
+  document.body.appendChild(area);
+  area.select();
+  document.execCommand('copy');
+  document.body.removeChild(area);
+  void navigator.clipboard?.writeText(text);
+}
+
+function ExpenseCampaignMeta({
+  campaignId,
+  channel,
+  debitTime,
+}: {
+  campaignId: number;
+  channel: FinanceChannel;
+  debitTime?: string;
+}) {
+  return (
+    <p className="mb-0 mt-0.5 flex flex-wrap items-center gap-x-[2px] text-[11.2px] leading-4 tracking-[0.2px] text-[#63616C]">
+      <button
+        type="button"
+        onClick={() => copyPlainText(String(campaignId))}
+        className="inline-flex items-center gap-[3px] tabular-nums text-[#63616C] transition-colors hover:text-gray-800"
+        aria-label={`Скопировать ID кампании ${campaignId}`}
+        title="Скопировать ID"
+      >
+        {campaignId}
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-2.5 w-2.5 shrink-0"
+          aria-hidden
+        >
+          <rect x="9" y="9" width="13" height="13" rx="2" />
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </svg>
+      </button>
+      <span aria-hidden>·</span>
+      <span>{FINANCE_CHANNEL_LABEL[channel]}</span>
+      {debitTime ? (
+        <>
+          <span aria-hidden>·</span>
+          <span>{debitTime}</span>
+        </>
+      ) : null}
+    </p>
+  );
+}
 
 const EXPENSE_PAGE_SIZE = 10;
 
@@ -1181,7 +1382,7 @@ const FINANCE_TABLE_STICKY_HEAD_CLASS =
   '[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-white [&_th]:!pt-4 [&_th]:!pb-2.5 [&_th]:shadow-[inset_0_-1px_0_0_#E5E7EB]';
 /** Белый блок таблицы: занимает оставшуюся высоту секции, скролл внутри; без pt — иначе sticky прыгает */
 const FINANCE_TABLE_SCROLL_CLASS =
-  'mt-3 min-h-0 flex-1 overflow-auto rounded-xl bg-white px-4 pb-4 sm:px-7 sm:pb-5';
+  'mt-3 min-h-0 flex-1 overflow-auto rounded-xl bg-white px-3 pb-4';
 
 const FINANCE_TABLE_BODY_CLASS = [
   '[&>tr:not([data-month-heading])>td]:transition-colors',
@@ -1214,13 +1415,13 @@ function CopyDocumentNo({ value }: { value: number | null }) {
     <button
       type="button"
       onClick={copy}
-      className="inline-flex items-center gap-1.5 tabular-nums text-gray-900"
+      className="inline-flex min-h-7 items-center justify-center gap-0 rounded-[20px] px-1.5 py-1 text-sm font-medium tracking-[0.3px] text-gray-900 transition-colors hover:bg-black/[0.04]"
       aria-label={copied ? 'Скопировано' : `Скопировать номер документа ${value}`}
       title={copied ? 'Скопировано' : 'Скопировать'}
     >
-      {value}
+      <span className="px-1 tabular-nums">{value}</span>
       {copied ? (
-        <Check className="h-3.5 w-3.5" aria-hidden />
+        <Check className="h-4 w-4 shrink-0" aria-hidden />
       ) : (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -1230,7 +1431,7 @@ function CopyDocumentNo({ value }: { value: number | null }) {
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="h-3.5 w-3.5 text-gray-400"
+          className="h-4 w-4 shrink-0"
           aria-hidden
         >
           <rect x="9" y="9" width="13" height="13" rx="2" />
@@ -1243,7 +1444,7 @@ function CopyDocumentNo({ value }: { value: number | null }) {
 
 const EXPENSE_CAMPAIGNS: Pick<
   ExpenseRow,
-  'campaignId' | 'campaignName' | 'campaignType' | 'channel' | 'mediaTag'
+  'campaignId' | 'campaignName' | 'campaignType' | 'channel'
 >[] = [
   {
     campaignId: 29_310_872,
@@ -1310,121 +1511,44 @@ const EXPENSE_CAMPAIGNS: Pick<
     campaignName: 'Баннер · полка бренда',
     campaignType: 'Медиа',
     channel: 'media',
-    mediaTag: 'pause',
   },
   {
     campaignId: 21_055_902,
     campaignName: 'Видео · out-stream · новинки',
     campaignType: 'Медиа',
     channel: 'media',
-    mediaTag: 'fraud',
   },
 ];
 
-const EXPENSE_SOURCES = ['Счёт', 'Баланс', 'Промо бонусы'] as const;
-const WIBES_EXPENSE_SOURCES = ['Баланс', 'Счёт', 'Промо-бонусы', 'Бонусы'] as const;
+/** Figma: Счёт → Промобонусы → Баланс */
+const EXPENSE_SOURCES = ['Счёт', 'Промо бонусы', 'Баланс'] as const;
+/** Wibes: без дубля «Промо-бонусы» — тот же ключ, что в EXPENSE_SOURCES */
+const WIBES_EXPENSE_SOURCES = ['Счёт', 'Промо бонусы', 'Баланс', 'Бонусы'] as const;
 
 const EXPENSE_SOURCE_ICON = {
-  Счёт: { Icon: Wallet, circle: 'bg-[#E8E8EA] text-black' },
+  Счёт: { Icon: Wallet, circle: 'bg-[#F0F0F2] text-black' },
   Баланс: { Icon: Coins, circle: 'bg-[#63616C] text-white' },
-  'Промо бонусы': { Icon: Gift, circle: 'bg-[#F3E8FF] text-[#9A41FE]' },
-  'Промо-бонусы': { Icon: Gift, circle: 'bg-[#F3E8FF] text-[#9A41FE]' },
-  Бонусы: { Icon: Gift, circle: 'bg-[#F3E8FF] text-[#9A41FE]' },
+  'Промо бонусы': { Icon: Gift, circle: 'bg-[#F5E5FF] text-[#651CAD]' },
+  'Промо-бонусы': { Icon: Gift, circle: 'bg-[#F5E5FF] text-[#651CAD]' },
+  Бонусы: { Icon: Gift, circle: 'bg-[#F5E5FF] text-[#651CAD]' },
 } as const;
 
-const DEMO_WIBES_EXPENSES: ExpenseRow[] = [
-  {
-    id: 'wb1',
-    campaignId: 6_735_628,
-    campaignName: 'Весна 2023',
-    campaignType: 'Аукцион · CPM',
-    channel: 'wibes',
-    debitDate: '12.03.2026',
-    source: 'Баланс',
-    amountRub: 29_000,
-    documentNo: 12_345_678,
-  },
-  {
-    id: 'wb2',
-    campaignId: 6_735_628,
-    campaignName: 'Новая коллекция 2023',
-    campaignType: 'Автоматическая · CPM',
-    channel: 'wibes',
-    debitDate: '12.03.2026',
-    source: 'Баланс',
-    amountRub: 29_000,
-    documentNo: 12_345_678,
-    isCorrection: true,
-  },
-  {
-    id: 'wb3',
-    campaignId: 6_735_628,
-    campaignName: 'Весна 2023',
-    campaignType: 'Аукцион · CPM',
-    channel: 'wibes',
-    debitDate: '12.03.2026',
-    source: 'Счёт',
-    amountRub: 29_000,
-    documentNo: null,
-  },
-  {
-    id: 'wb4',
-    campaignId: 6_735_628,
-    campaignName: 'Когда название очень длинное и в две строки',
-    campaignType: 'Аукцион · CPM',
-    channel: 'wibes',
-    debitDate: '12.03.2026',
-    source: 'Промо-бонусы',
-    amountRub: 29_000,
-    documentNo: 12_345_678,
-    isCorrection: true,
-  },
-  {
-    id: 'wb5',
-    campaignId: 6_735_628,
-    campaignName: 'Весна 2023',
-    campaignType: 'Аукцион · CPM',
-    channel: 'wibes',
-    debitDate: '12.03.2026',
-    source: 'Баланс',
-    amountRub: 29_000,
-    documentNo: null,
-  },
-  {
-    id: 'wb6',
-    campaignId: 6_735_628,
-    campaignName: 'Весна 2023',
-    campaignType: 'Аукцион · CPM',
-    channel: 'wibes',
-    debitDate: '12.03.2026',
-    source: 'Бонусы',
-    amountRub: 29_000,
-    documentNo: 12_345_678,
-  },
-  {
-    id: 'wb7',
-    campaignId: 6_735_628,
-    campaignName: 'Весна 2023',
-    campaignType: 'Аукцион · CPM',
-    channel: 'wibes',
-    debitDate: '12.03.2026',
-    source: 'Баланс',
-    amountRub: 29_000,
-    documentNo: 12_345_678,
-    isCorrection: true,
-  },
-  {
-    id: 'wb8',
-    campaignId: 6_735_628,
-    campaignName: 'Весна 2023',
-    campaignType: 'Аукцион · CPM',
-    channel: 'wibes',
-    debitDate: '12.03.2026',
-    source: 'Баланс',
-    amountRub: 29_000,
-    documentNo: 12_345_678,
-  },
-];
+/** Якорь демо-истории: «сегодня» в прототипе — 3 декабря 2026, дальше назад по году. */
+const DEMO_HISTORY_TODAY = new Date(2026, 11, 3);
+
+function formatDemoHistoryDate(date: Date, withFullYear = false): string {
+  return date.toLocaleDateString('ru-RU', {
+    day: '2-digit',
+    month: '2-digit',
+    year: withFullYear ? 'numeric' : '2-digit',
+  });
+}
+
+function demoHistoryDate(daysBack: number, withFullYear = false): string {
+  const date = new Date(DEMO_HISTORY_TODAY);
+  date.setDate(DEMO_HISTORY_TODAY.getDate() - daysBack);
+  return formatDemoHistoryDate(date, withFullYear);
+}
 
 function localizeExpenseSource(source: string): string {
   if (source === 'Счёт') return tFinance('account');
@@ -1446,9 +1570,9 @@ function ExpenseSourceLabel({ source }: { source: string }) {
   const contract = CONTRACT_BY_SOURCE[source];
   const label = expenseSourceOptionLabel(source);
   return (
-    <span className="inline-flex max-w-[22rem] items-start gap-2" title={label}>
+    <span className="inline-flex max-w-[22rem] items-center gap-1.5" title={label}>
       {contract ? (
-        <span className="mt-0.5 shrink-0">
+        <span className="shrink-0">
           <ContractKindTile contract={contract} size="sm" />
         </span>
       ) : item ? (
@@ -1458,33 +1582,37 @@ function ExpenseSourceLabel({ source }: { source: string }) {
           <item.Icon className="h-3.5 w-3.5" aria-hidden />
         </span>
       ) : null}
-      <span className={contract ? 'line-clamp-2 text-left leading-snug' : undefined}>{label}</span>
+      <span
+        className={
+          contract
+            ? 'line-clamp-2 text-left text-sm leading-snug tracking-[0.3px] text-gray-900'
+            : 'text-sm tracking-[0.3px] text-gray-900'
+        }
+      >
+        {label}
+      </span>
     </span>
   );
 }
 
 function buildDemoExpenses(): ExpenseRow[] {
-  const start = new Date(2026, 7, 11);
-  const dayCount = 36;
+  const dayCount = 370;
   const generated: ExpenseRow[] = [];
   let index = 0;
 
   for (let day = 0; day < dayCount; day += 1) {
-    const date = new Date(start);
-    date.setDate(start.getDate() - day);
-    const debitDate = date.toLocaleDateString('ru-RU', {
-      day: '2-digit',
-      month: '2-digit',
-      year: '2-digit',
-    });
-    // Обычно 5–6 списаний в день, иногда 7
-    const perDay = 5 + (day % 3 === 0 ? 2 : day % 2);
+    const debitDate = demoHistoryDate(day);
+    // Ближе к «сегодня» плотнее, дальше по году — реже, но каждый день есть
+    const perDay = day < 45 ? 5 + (day % 3 === 0 ? 2 : day % 2) : 2 + (day % 3);
     for (let slot = 0; slot < perDay; slot += 1) {
       const campaign = EXPENSE_CAMPAIGNS[(day * 5 + slot * 2) % EXPENSE_CAMPAIGNS.length];
+      const hour = 10 + ((index + slot) % 8);
+      const minute = String((index * 7 + slot * 13) % 60).padStart(2, '0');
       generated.push({
         id: `ex${index}`,
         ...campaign,
         debitDate,
+        debitTime: `${hour}:${minute}`,
         source: EXPENSE_SOURCES[(index + slot) % EXPENSE_SOURCES.length],
         amountRub: index === 0 ? 1 : 80 + ((index * 137 + slot * 41) % 9_200),
         documentNo: slot === 4 && day % 4 === 1 ? null : 5_820_000 + index,
@@ -1494,7 +1622,7 @@ function buildDemoExpenses(): ExpenseRow[] {
     }
   }
 
-  return [...generated, ...DEMO_WIBES_EXPENSES];
+  return generated;
 }
 
 const DEMO_EXPENSES: ExpenseRow[] = buildDemoExpenses();
@@ -1536,44 +1664,16 @@ type CampaignTopupRow = {
   amountRub: number;
 };
 
-const CAMPAIGN_TOPUP_WIBES: Pick<
-  CampaignTopupRow,
-  'campaignId' | 'campaignName' | 'campaignType' | 'channel'
->[] = [
-  {
-    campaignId: 6_735_628,
-    campaignName: 'Весна 2023',
-    campaignType: 'Аукцион · CPM',
-    channel: 'wibes',
-  },
-  {
-    campaignId: 6_735_629,
-    campaignName: 'Новая коллекция 2023',
-    campaignType: 'Автоматическая · CPM',
-    channel: 'wibes',
-  },
-];
-
 function buildDemoCampaignTopups(): CampaignTopupRow[] {
-  const start = new Date(2026, 7, 10);
-  return Array.from({ length: 24 }, (_, index) => {
-    const campaign =
-      index % 8 === 7
-        ? CAMPAIGN_TOPUP_WIBES[index % CAMPAIGN_TOPUP_WIBES.length]
-        : EXPENSE_CAMPAIGNS[index % EXPENSE_CAMPAIGNS.length];
-    const date = new Date(start);
-    date.setDate(start.getDate() - index * 2);
+  return Array.from({ length: 120 }, (_, index) => {
+    const campaign = EXPENSE_CAMPAIGNS[index % EXPENSE_CAMPAIGNS.length];
     return {
       id: `ct${index}`,
       campaignId: campaign.campaignId,
       campaignName: campaign.campaignName,
       campaignType: campaign.campaignType,
       channel: campaign.channel,
-      date: date.toLocaleDateString('ru-RU', {
-        day: '2-digit',
-        month: '2-digit',
-        year: '2-digit',
-      }),
+      date: demoHistoryDate(index * 3),
       source: EXPENSE_SOURCES[index % EXPENSE_SOURCES.length],
       amountRub: 1_000 * (1 + (index % 12)),
     };
@@ -1611,7 +1711,7 @@ const DEMO_PENDING_REFUNDS: PendingRefundRow[] = [
     campaignName: 'Шапка зимняя — CPC поиск',
     campaignType: 'CPC',
     channel: 'promotion',
-    finishedAt: '02.09.26',
+    finishedAt: demoHistoryDate(5),
     amountRub: 4_850,
     status: 'not_sent',
     funds: 'balance',
@@ -1621,7 +1721,7 @@ const DEMO_PENDING_REFUNDS: PendingRefundRow[] = [
     campaignName: 'Майка белая автобиддер',
     campaignType: 'CPM ручная ставка',
     channel: 'promotion',
-    finishedAt: '28.08.26',
+    finishedAt: demoHistoryDate(18),
     amountRub: 12_340,
     status: 'sent',
     funds: 'bonuses',
@@ -1631,7 +1731,7 @@ const DEMO_PENDING_REFUNDS: PendingRefundRow[] = [
     campaignName: 'Платье летнее — рекомендации',
     campaignType: 'CPC',
     channel: 'promotion',
-    finishedAt: '15.08.26',
+    finishedAt: demoHistoryDate(45),
     amountRub: 2_190,
     status: 'not_sent',
     funds: 'balance',
@@ -1641,7 +1741,7 @@ const DEMO_PENDING_REFUNDS: PendingRefundRow[] = [
     campaignName: 'Кроссовки Run Pro',
     campaignType: 'CPC',
     channel: 'promotion',
-    finishedAt: '09.08.26',
+    finishedAt: demoHistoryDate(90),
     amountRub: 7_600,
     status: 'sent',
     funds: 'bonuses',
@@ -1651,55 +1751,51 @@ const DEMO_PENDING_REFUNDS: PendingRefundRow[] = [
     campaignName: 'РК главная · баннер · осень',
     campaignType: 'Медиа',
     channel: 'media',
-    finishedAt: '20.08.26',
+    finishedAt: demoHistoryDate(150),
     amountRub: 9_400,
     status: 'not_sent',
     funds: 'balance',
-  },
-  {
-    campaignId: 20_883_501,
-    campaignName: 'Клип · lookbook FW26',
-    campaignType: 'Wibes',
-    channel: 'wibes',
-    finishedAt: '12.08.26',
-    amountRub: 3_250,
-    status: 'sent',
-    funds: 'bonuses',
   },
 ];
 
 type TopupStatus = 'created' | 'success' | 'processing' | 'failed';
 
-const TOPUP_STATUS_OPTIONS: { value: 'all' | TopupStatus; label: string }[] = [
-  { value: 'all', label: 'Все пополнения' },
-  { value: 'created', label: 'Созданные' },
-  { value: 'success', label: 'Успешно' },
+/** Пункты меню фильтра статусов (пополнение кабинета) — без «Все» и «Созданные» */
+const TOPUP_STATUS_FILTER_OPTIONS: { value: TopupStatus; label: string }[] = [
+  { value: 'success', label: 'Успешные' },
   { value: 'processing', label: 'В обработке' },
-  { value: 'failed', label: 'Неуспешно' },
+  { value: 'failed', label: 'Отклонённые' },
 ];
 
 const TOPUP_STATUS_LABEL: Record<TopupStatus, string> = {
   created: 'Создан',
   success: 'Успешно',
   processing: 'В обработке',
-  failed: 'Неуспешно',
+  failed: 'Отклонено',
 };
 
 const TOPUP_PAYER_INN = '7621512371';
 
-const TOPUP_METHODS = ['Картой', 'СБП', 'Расчётный счёт'] as const;
+/** Фильтр источников пополнения: Карта / Реквизиты / Промобонусы */
+const TOPUP_METHODS = ['Карта', 'Реквизиты', 'Промобонусы'] as const;
 type TopupMethod = (typeof TOPUP_METHODS)[number];
 
 const TOPUP_METHOD_ICON = {
-  Картой: { Icon: CreditCard, circle: 'bg-[#E8F1FF] text-[#007AFF]' },
-  СБП: { Icon: Smartphone, circle: 'bg-[#F3E8FF] text-[#9A41FE]' },
-  'Расчётный счёт': { Icon: Landmark, circle: 'bg-[#E7F8EE] text-[#12A150]' },
+  Реквизиты: { Icon: FileIcon, circle: 'bg-[#F0F0F2] text-black' },
+  Карта: { Icon: CreditCard, circle: 'bg-[#F0F0F2] text-black' },
+  Промобонусы: { Icon: Gift, circle: 'bg-[#F5E5FF] text-[#651CAD]' },
 } as const;
 
-function TopupMethodLabel({ method }: { method: string }) {
+function TopupMethodLabel({
+  method,
+  time,
+}: {
+  method: string;
+  time?: string;
+}) {
   const item = TOPUP_METHOD_ICON[method as keyof typeof TOPUP_METHOD_ICON];
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="inline-flex items-center gap-1.5">
       {item ? (
         <span
           className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${item.circle}`}
@@ -1707,7 +1803,12 @@ function TopupMethodLabel({ method }: { method: string }) {
           <item.Icon className="h-3.5 w-3.5" aria-hidden />
         </span>
       ) : null}
-      {method}
+      <span className="flex flex-col items-start justify-center">
+        <span className="text-sm tracking-[0.3px] text-gray-900">{method}</span>
+        {time ? (
+          <span className="text-[11.2px] leading-4 tracking-[0.2px] text-[#63616C]">{time}</span>
+        ) : null}
+      </span>
     </span>
   );
 }
@@ -1715,6 +1816,7 @@ function TopupMethodLabel({ method }: { method: string }) {
 type TopupRow = {
   id: string;
   date: string;
+  time?: string;
   amountRub: number;
   inn: string;
   method: TopupMethod;
@@ -1722,21 +1824,91 @@ type TopupRow = {
 };
 
 const TOPUP_FIRST_PAGE: Omit<TopupRow, 'id'>[] = [
-  { date: '14.10.26', amountRub: 26_981, inn: TOPUP_PAYER_INN, method: 'Картой', status: 'success' },
-  { date: '14.10.26', amountRub: 250_000, inn: TOPUP_PAYER_INN, method: 'Картой', status: 'success' },
-  { date: '14.10.26', amountRub: 15_871, inn: TOPUP_PAYER_INN, method: 'СБП', status: 'success' },
-  { date: '14.10.26', amountRub: 36_980, inn: TOPUP_PAYER_INN, method: 'Картой', status: 'failed' },
-  { date: '13.10.26', amountRub: 50_000, inn: TOPUP_PAYER_INN, method: 'Картой', status: 'success' },
-  { date: '13.10.26', amountRub: 250_000, inn: TOPUP_PAYER_INN, method: 'Расчётный счёт', status: 'success' },
-  { date: '13.10.26', amountRub: 12_500, inn: TOPUP_PAYER_INN, method: 'Картой', status: 'processing' },
-  { date: '12.10.26', amountRub: 8_400, inn: TOPUP_PAYER_INN, method: 'СБП', status: 'success' },
-  { date: '12.10.26', amountRub: 500, inn: TOPUP_PAYER_INN, method: 'Картой', status: 'failed' },
-  { date: '12.10.26', amountRub: 75_000, inn: TOPUP_PAYER_INN, method: 'Картой', status: 'success' },
+  {
+    date: demoHistoryDate(0),
+    time: '14:50',
+    amountRub: 21_112,
+    inn: TOPUP_PAYER_INN,
+    method: 'Реквизиты',
+    status: 'processing',
+  },
+  {
+    date: demoHistoryDate(0),
+    time: '14:50',
+    amountRub: 26_145,
+    inn: TOPUP_PAYER_INN,
+    method: 'Реквизиты',
+    status: 'success',
+  },
+  {
+    date: demoHistoryDate(0),
+    time: '13:20',
+    amountRub: 12_500,
+    inn: TOPUP_PAYER_INN,
+    method: 'Карта',
+    status: 'success',
+  },
+  {
+    date: demoHistoryDate(0),
+    time: '11:05',
+    amountRub: 6_000,
+    inn: TOPUP_PAYER_INN,
+    method: 'Промобонусы',
+    status: 'success',
+  },
+  {
+    date: demoHistoryDate(1),
+    time: '16:40',
+    amountRub: 50_000,
+    inn: TOPUP_PAYER_INN,
+    method: 'Карта',
+    status: 'success',
+  },
+  {
+    date: demoHistoryDate(1),
+    time: '14:50',
+    amountRub: 250_000,
+    inn: TOPUP_PAYER_INN,
+    method: 'Реквизиты',
+    status: 'success',
+  },
+  {
+    date: demoHistoryDate(1),
+    time: '10:15',
+    amountRub: 100_000_000,
+    inn: TOPUP_PAYER_INN,
+    method: 'Карта',
+    status: 'failed',
+  },
+  {
+    date: demoHistoryDate(2),
+    time: '18:20',
+    amountRub: 8_400,
+    inn: TOPUP_PAYER_INN,
+    method: 'Промобонусы',
+    status: 'success',
+  },
+  {
+    date: demoHistoryDate(2),
+    time: '14:50',
+    amountRub: 15_871,
+    inn: TOPUP_PAYER_INN,
+    method: 'Карта',
+    status: 'failed',
+  },
+  {
+    date: demoHistoryDate(2),
+    time: '09:30',
+    amountRub: 75_000,
+    inn: TOPUP_PAYER_INN,
+    method: 'Реквизиты',
+    status: 'success',
+  },
 ];
 
 function buildDemoTopups(): TopupRow[] {
   const first = TOPUP_FIRST_PAGE.map((row, index) => ({ ...row, id: `tu-${index + 1}` }));
-  /** Почти все успешные; редко — обработка / создан / неуспех */
+  /** Почти все успешные; редко — обработка / создан / отклонено */
   const statuses: TopupStatus[] = [
     'success',
     'success',
@@ -1754,20 +1926,15 @@ function buildDemoTopups(): TopupRow[] {
     'success',
     'failed',
   ];
-  const methods: TopupMethod[] = ['Картой', 'Картой', 'СБП', 'Расчётный счёт'];
+  const methods: TopupMethod[] = ['Реквизиты', 'Карта', 'Промобонусы', 'Реквизиты'];
   const amounts = [500, 26_981, 15_871, 36_980, 250_000, 12_500, 75_000, 8_400];
-  const start = new Date(2026, 9, 11);
-  const rest = Array.from({ length: 340 }, (_, index) => {
-    const date = new Date(start);
-    date.setDate(start.getDate() - Math.floor(index / 4));
-    const debitDate = date.toLocaleDateString('ru-RU', {
-      day: '2-digit',
-      month: '2-digit',
-      year: '2-digit',
-    });
+  const rest = Array.from({ length: 360 }, (_, index) => {
+    const hour = 10 + (index % 8);
+    const minute = String((index * 7) % 60).padStart(2, '0');
     return {
       id: `tu-${index + 11}`,
-      date: debitDate,
+      date: demoHistoryDate(3 + Math.floor(index / 1)),
+      time: `${hour}:${minute}`,
       amountRub: amounts[index % amounts.length],
       inn: TOPUP_PAYER_INN,
       method: methods[index % methods.length],
@@ -1780,19 +1947,35 @@ function buildDemoTopups(): TopupRow[] {
 const DEMO_TOPUPS: TopupRow[] = buildDemoTopups();
 
 function TopupStatusBadge({ status }: { status: TopupStatus }) {
-  const tone =
-    status === 'success'
-      ? 'bg-emerald-50 text-emerald-500'
-      : status === 'processing'
-        ? 'bg-amber-50 text-amber-500'
-        : status === 'failed'
-          ? 'bg-[#FDECEC] text-[#F07171]'
-          : 'bg-gray-100 text-gray-500';
-  return (
-    <span className={`inline-flex items-center rounded-md px-2 py-1 text-xs font-normal ${tone}`}>
-      {TOPUP_STATUS_LABEL[status]}
-    </span>
-  );
+  if (status === 'success') return null;
+  if (status === 'processing' || status === 'created') {
+    return (
+      <span className="inline-flex min-h-5 items-center gap-0.5 rounded-full bg-[#F0F0F2] px-0.5 py-0.5 text-[11px] font-medium leading-[14px] text-black">
+        <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        <span className="px-1">{TOPUP_STATUS_LABEL.processing}</span>
+      </span>
+    );
+  }
+  if (status === 'failed') {
+    return (
+      <span className="inline-flex min-h-5 items-center gap-0.5 rounded-full bg-[#FEE7E1] px-0.5 py-0.5 text-[11px] font-medium leading-[14px] text-[#991B1B]">
+        <span
+          className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-[#991B1B] text-white"
+          aria-hidden
+        >
+          <X className="h-2.5 w-2.5" />
+        </span>
+        <span className="px-1">{TOPUP_STATUS_LABEL.failed}</span>
+      </span>
+    );
+  }
+  return null;
+}
+
+function formatTopupAmount(amount: number, status: TopupStatus) {
+  const money = formatFinanceMoney(Math.abs(amount));
+  if (status === 'failed') return money;
+  return `+${money}`;
 }
 
 function RefundStatusBadge({ status }: { status: PendingRefundStatus }) {
@@ -1858,67 +2041,67 @@ type BufferSpendRow = {
 const DEMO_BUFFER_ACCRUALS: BufferAccrualDayRow[] = [
   {
     id: 'a1',
-    date: '10.09.26',
+    date: demoHistoryDate(1),
     amountRub: 3_000,
-    periodLabel: '8–14 сентября',
-    periodStart: '08.09.26',
-    periodEnd: '14.09.26',
+    periodLabel: '1–7 декабря',
+    periodStart: demoHistoryDate(2),
+    periodEnd: demoHistoryDate(0),
   },
   {
     id: 'a2',
-    date: '08.09.26',
+    date: demoHistoryDate(3),
     amountRub: 9_000,
-    periodLabel: '8–14 сентября',
-    periodStart: '08.09.26',
-    periodEnd: '14.09.26',
+    periodLabel: '1–7 декабря',
+    periodStart: demoHistoryDate(2),
+    periodEnd: demoHistoryDate(0),
   },
   {
     id: 'a3',
-    date: '03.09.26',
+    date: demoHistoryDate(8),
     amountRub: 2_600,
-    periodLabel: '1–7 сентября',
-    periodStart: '01.09.26',
-    periodEnd: '07.09.26',
+    periodLabel: '24–30 ноября',
+    periodStart: demoHistoryDate(9),
+    periodEnd: demoHistoryDate(3),
   },
   {
     id: 'a4',
-    date: '01.09.26',
+    date: demoHistoryDate(10),
     amountRub: 7_800,
-    periodLabel: '1–7 сентября',
-    periodStart: '01.09.26',
-    periodEnd: '07.09.26',
+    periodLabel: '24–30 ноября',
+    periodStart: demoHistoryDate(9),
+    periodEnd: demoHistoryDate(3),
   },
   {
     id: 'a5',
-    date: '31.08.26',
+    date: demoHistoryDate(17),
     amountRub: 2_200,
-    periodLabel: '25–31 августа',
-    periodStart: '25.08.26',
-    periodEnd: '31.08.26',
+    periodLabel: '17–23 ноября',
+    periodStart: demoHistoryDate(16),
+    periodEnd: demoHistoryDate(10),
   },
   {
     id: 'a6',
-    date: '29.08.26',
+    date: demoHistoryDate(19),
     amountRub: 6_600,
-    periodLabel: '25–31 августа',
-    periodStart: '25.08.26',
-    periodEnd: '31.08.26',
+    periodLabel: '17–23 ноября',
+    periodStart: demoHistoryDate(16),
+    periodEnd: demoHistoryDate(10),
   },
   {
     id: 'a7',
-    date: '24.08.26',
+    date: demoHistoryDate(45),
     amountRub: 2_400,
-    periodLabel: '18–24 августа',
-    periodStart: '18.08.26',
-    periodEnd: '24.08.26',
+    periodLabel: '20–26 октября',
+    periodStart: demoHistoryDate(44),
+    periodEnd: demoHistoryDate(38),
   },
   {
     id: 'a8',
-    date: '22.08.26',
+    date: demoHistoryDate(90),
     amountRub: 7_200,
-    periodLabel: '18–24 августа',
-    periodStart: '18.08.26',
-    periodEnd: '24.08.26',
+    periodLabel: '4–10 сентября',
+    periodStart: demoHistoryDate(90),
+    periodEnd: demoHistoryDate(84),
   },
 ];
 
@@ -1927,117 +2110,166 @@ type ExpiredBonusRow = {
   endsAt: string;
   amountB: number;
   campaignId: number;
-  campaignName?: string;
-  campaignType: string;
+  campaignName: string;
+  channel: FinanceChannel;
+  expiredTime?: string;
 };
 
+/** Figma 70:17993 — истёкшие промобонусы; свежие в декабре, дальше — назад по году */
 const DEMO_EXPIRED_BONUSES: ExpiredBonusRow[] = [
   {
     id: 'eb1',
-    endsAt: '01.10.26',
-    amountB: 999,
-    campaignId: 37_731_220,
-    campaignName: 'Кампания от 25.06.2026 НЕ УДАЛЯТЬ',
-    campaignType: 'Ручная · CPM',
+    endsAt: demoHistoryDate(1),
+    amountB: 82_450,
+    campaignId: 5_821_048,
+    campaignName: 'Куртки мужские | CPC',
+    channel: 'media',
+    expiredTime: '14:50',
   },
   {
     id: 'eb2',
-    endsAt: '01.10.26',
-    amountB: 3_000,
-    campaignId: 40_439_061,
-    campaignName: 'Кампания от 24.09.2026',
-    campaignType: 'Единая · CPM',
+    endsAt: demoHistoryDate(1),
+    amountB: 61_700,
+    campaignId: 5_821_049,
+    campaignName: 'Зимние ботинки | Распродажа',
+    channel: 'promotion',
+    expiredTime: '13:20',
   },
   {
     id: 'eb3',
-    endsAt: '01.10.26',
-    amountB: 1_000,
-    campaignId: 40_439_131,
-    campaignName: 'Фото CPC 24.09.2026',
-    campaignType: 'Ручная · CPC',
+    endsAt: demoHistoryDate(1),
+    amountB: 49_350,
+    campaignId: 5_821_050,
+    campaignName: 'Тёплые свитеры | Ноябрь',
+    channel: 'promotion',
+    expiredTime: '12:05',
   },
   {
     id: 'eb4',
-    endsAt: '01.10.26',
-    amountB: 1_000,
-    campaignId: 40_439_061,
-    campaignName: 'Кампания от 24.09.2026',
-    campaignType: 'Единая · CPM',
+    endsAt: demoHistoryDate(1),
+    amountB: 96_800,
+    campaignId: 5_821_051,
+    campaignName: 'Пуховики женские | Акция',
+    channel: 'media',
+    expiredTime: '11:40',
   },
   {
     id: 'eb5',
-    endsAt: '01.10.26',
-    amountB: 1_000,
-    campaignId: 40_429_045,
-    campaignName: 'Фото CPC 24.09.2026',
-    campaignType: 'Ручная · CPC',
+    endsAt: demoHistoryDate(1),
+    amountB: 32_750,
+    campaignId: 5_821_052,
+    campaignName: 'Шапки и шарфы | CPC',
+    channel: 'promotion',
+    expiredTime: '10:15',
   },
   {
     id: 'eb6',
-    endsAt: '01.10.26',
-    amountB: 3_787,
-    campaignId: 304_102,
-    campaignType: 'Ручная ·',
+    endsAt: demoHistoryDate(1),
+    amountB: 52_450,
+    campaignId: 5_821_053,
+    campaignName: 'Термобельё | Сезонный спрос',
+    channel: 'media',
+    expiredTime: '09:30',
   },
   {
     id: 'eb7',
-    endsAt: '07.10.26',
-    amountB: 999,
-    campaignId: 38_005_833,
-    campaignName: 'Тест пресетов не удалять',
-    campaignType: 'Ручная · CPM',
+    endsAt: demoHistoryDate(2),
+    amountB: 148_750,
+    campaignId: 5_820_910,
+    campaignName: 'Осенние пальто | Скидки',
+    channel: 'promotion',
+    expiredTime: '18:40',
   },
   {
     id: 'eb8',
-    endsAt: '07.10.26',
-    amountB: 190,
-    campaignId: 37_731_220,
-    campaignName: 'Кампания от 25.06.2026 НЕ УДАЛЯТЬ',
-    campaignType: 'Ручная · CPM',
+    endsAt: demoHistoryDate(2),
+    amountB: 106_300,
+    campaignId: 5_820_911,
+    campaignName: 'Кроссовки | Продвижение',
+    channel: 'promotion',
+    expiredTime: '16:25',
   },
   {
     id: 'eb9',
-    endsAt: '07.10.26',
-    amountB: 552,
-    campaignId: 284_601,
-    campaignType: 'Ручная ·',
+    endsAt: demoHistoryDate(2),
+    amountB: 137_450,
+    campaignId: 5_820_912,
+    campaignName: 'Джинсы | Осенняя коллекция',
+    channel: 'promotion',
+    expiredTime: '14:10',
+  },
+  {
+    id: 'eb10',
+    endsAt: demoHistoryDate(40),
+    amountB: 44_200,
+    campaignId: 5_820_100,
+    campaignName: 'Платья | Октябрь',
+    channel: 'promotion',
+    expiredTime: '12:00',
+  },
+  {
+    id: 'eb11',
+    endsAt: demoHistoryDate(90),
+    amountB: 28_900,
+    campaignId: 5_819_880,
+    campaignName: 'Сумки | Сентябрь',
+    channel: 'media',
+    expiredTime: '15:30',
+  },
+  {
+    id: 'eb12',
+    endsAt: demoHistoryDate(180),
+    amountB: 19_500,
+    campaignId: 5_819_200,
+    campaignName: 'Футболки | Июнь',
+    channel: 'promotion',
+    expiredTime: '11:10',
+  },
+  {
+    id: 'eb13',
+    endsAt: demoHistoryDate(300),
+    amountB: 12_800,
+    campaignId: 5_818_010,
+    campaignName: 'Весна | CPC',
+    channel: 'media',
+    expiredTime: '09:45',
   },
 ];
 
 const DEMO_BUFFER_SPENDS: BufferSpendRow[] = [
   {
     id: 'sw1',
-    date: '14.09.26',
-    periodLabel: '8–14 сентября',
-    periodStart: '08.09.26',
-    periodEnd: '14.09.26',
+    date: demoHistoryDate(0),
+    periodLabel: '1–7 декабря',
+    periodStart: demoHistoryDate(2),
+    periodEnd: demoHistoryDate(0),
     amountRub: 7_300,
     commissionPercent: 0,
   },
   {
     id: 'sw2',
-    date: '07.09.26',
-    periodLabel: '1–7 сентября',
-    periodStart: '01.09.26',
-    periodEnd: '07.09.26',
+    date: demoHistoryDate(7),
+    periodLabel: '24–30 ноября',
+    periodStart: demoHistoryDate(9),
+    periodEnd: demoHistoryDate(3),
     amountRub: 4_120,
     commissionPercent: 2,
   },
   {
     id: 'sw3',
-    date: '31.08.26',
-    periodLabel: '25–31 августа',
-    periodStart: '25.08.26',
-    periodEnd: '31.08.26',
+    date: demoHistoryDate(30),
+    periodLabel: '3–9 ноября',
+    periodStart: demoHistoryDate(30),
+    periodEnd: demoHistoryDate(24),
     amountRub: 2_850,
     commissionPercent: 0,
   },
   {
     id: 'sw4',
-    date: '24.08.26',
-    periodLabel: '18–24 августа',
-    periodStart: '18.08.26',
-    periodEnd: '24.08.26',
+    date: demoHistoryDate(90),
+    periodLabel: '4–10 сентября',
+    periodStart: demoHistoryDate(90),
+    periodEnd: demoHistoryDate(84),
     amountRub: 5_640,
     commissionPercent: 4,
   },
@@ -2100,40 +2332,55 @@ type BonusAccrualRow = {
 const DEMO_BONUS_ACCRUALS: BonusAccrualRow[] = [
   {
     id: 'ba1',
-    date: '08.09.2026',
+    date: demoHistoryDate(2, true),
     source: 'Задание: запуск CPC-кампании',
     amountB: 3_000,
     kind: 'expiring',
-    expiresAt: '08.10.2026',
+    expiresAt: demoHistoryDate(-28, true),
   },
   {
     id: 'ba2',
-    date: '02.09.2026',
+    date: demoHistoryDate(10, true),
     source: 'Реферальная программа',
     amountB: 1_000,
     kind: 'expiring',
-    expiresAt: '02.10.2026',
+    expiresAt: demoHistoryDate(-20, true),
   },
   {
     id: 'ba3',
-    date: '28.08.2026',
+    date: demoHistoryDate(30, true),
     source: 'Персональная акция',
     amountB: 5_500,
     kind: 'permanent',
   },
   {
     id: 'ba4',
-    date: '15.08.2026',
+    date: demoHistoryDate(90, true),
     source: 'Регистрация нового продавца',
     amountB: 10_000,
     kind: 'expiring',
-    expiresAt: '15.09.2026',
+    expiresAt: demoHistoryDate(60, true),
   },
   {
     id: 'ba5',
-    date: '01.08.2026',
+    date: demoHistoryDate(180, true),
     source: 'Удержание в продвижении 3 месяца',
     amountB: 4_000,
+    kind: 'permanent',
+  },
+  {
+    id: 'ba6',
+    date: demoHistoryDate(270, true),
+    source: 'Задание: статистика за квартал',
+    amountB: 2_500,
+    kind: 'expiring',
+    expiresAt: demoHistoryDate(240, true),
+  },
+  {
+    id: 'ba7',
+    date: demoHistoryDate(330, true),
+    source: 'Сезонная акция',
+    amountB: 7_000,
     kind: 'permanent',
   },
 ];
@@ -2756,14 +3003,16 @@ function FinanceBalancesCard({
   };
   const unifiedVariant = readFinanceUnifiedVariant();
   const ownHeader = financeUnifiedHasOwnHeader(unifiedVariant);
+  const [unifiedInfoEl, setUnifiedInfoEl] = useState<HTMLButtonElement | null>(null);
   const unifiedLabel = (
     <div
       className="relative inline-flex w-fit cursor-help items-center gap-1.5"
       onMouseEnter={mobile ? undefined : labelTip.onMouseEnter}
       onMouseLeave={mobile ? undefined : labelTip.onMouseLeave}
     >
-      <span className="text-sm font-medium text-gray-600">{t('unifiedAccount')}</span>
+      <span className="text-[14px] font-normal leading-5 text-[#63616C]">{t('unifiedAccount')}</span>
       <button
+        ref={setUnifiedInfoEl}
         type="button"
         onClick={
           mobile
@@ -2773,12 +3022,12 @@ function FinanceBalancesCard({
               }
             : undefined
         }
-        className="inline-flex items-center justify-center text-gray-400 transition-colors hover:text-gray-600"
+        className="inline-flex items-center justify-center text-[#9191A0] transition-colors hover:text-gray-600"
         aria-label={t('whatIsPromoAccount')}
         aria-expanded={mobile ? helpSheetOpen : labelTip.show}
         aria-haspopup={mobile ? 'dialog' : undefined}
       >
-        <InfoCircleFill className="h-4 w-4" />
+        <InfoCircleFill className="h-3.5 w-3.5" />
       </button>
       {mobile ? (
         <MobileSheet
@@ -2806,32 +3055,30 @@ function FinanceBalancesCard({
             </button>
           </div>
         </MobileSheet>
-      ) : labelTip.show ? (
-        <div className="absolute left-0 top-full z-50 pt-1.5">
-          <div className="relative w-[17rem] rounded-xl bg-gray-900 px-3 py-2.5 text-left text-xs font-normal leading-snug text-white shadow-lg">
-            <span
-              className="absolute bottom-full left-4 border-x-[7px] border-b-[8px] border-x-transparent border-b-gray-900"
-              aria-hidden
-            />
-            <p>{t('unifiedHelp1')}</p>
-            <p className="mt-1.5">
-              {t('unifiedHelp2')}
-            </p>
-            <button
-              type="button"
-              onClick={openInstruction}
-              className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/15"
-            >
-              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-gray-400 text-black">
-                <svg viewBox="0 0 24 24" className="ml-px h-2 w-2" fill="currentColor" aria-hidden>
-                  <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l10.5-6.86a1 1 0 0 0 0-1.72L9.5 4.28A1 1 0 0 0 8 5.14Z" />
-                </svg>
-              </span>
-              {t('videoGuide')}
-            </button>
-          </div>
-        </div>
-      ) : null}
+      ) : (
+        <FinanceFloatingTip
+          open={labelTip.show}
+          anchorEl={unifiedInfoEl}
+          widthClass="w-[17rem]"
+          onMouseEnter={labelTip.onMouseEnter}
+          onMouseLeave={labelTip.onMouseLeave}
+        >
+          <p className="mb-0">{t('unifiedHelp1')}</p>
+          <p className="mb-0 mt-1.5">{t('unifiedHelp2')}</p>
+          <button
+            type="button"
+            onClick={openInstruction}
+            className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/15"
+          >
+            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-gray-400 text-black">
+              <svg viewBox="0 0 24 24" className="ml-px h-2 w-2" fill="currentColor" aria-hidden>
+                <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l10.5-6.86a1 1 0 0 0 0-1.72L9.5 4.28A1 1 0 0 0 8 5.14Z" />
+              </svg>
+            </span>
+            {t('videoGuide')}
+          </button>
+        </FinanceFloatingTip>
+      )}
     </div>
   );
 
@@ -2924,7 +3171,7 @@ function FinanceBalancesCard({
                 compact
                 cardLabel={<BalanceDarkLabel />}
                 afterExpected={
-                  <div className="mt-3">
+                  <div className="mt-2">
                     <FinanceBalanceChargeRow view={simView} weekdayIndex={simDay} spend={spend} />
                   </div>
                 }
@@ -3124,6 +3371,23 @@ function FinancePromoBonusesCard() {
   const { t, locale, formatNumber } = useFinanceLocale();
   void locale;
   const { promoBonusTotal } = usePromoBonusDemo();
+  const [tipOpen, setTipOpen] = useState(false);
+  const tipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [tipAnchorEl, setTipAnchorEl] = useState<HTMLSpanElement | null>(null);
+  const showTip = () => {
+    if (tipTimer.current) clearTimeout(tipTimer.current);
+    setTipOpen(true);
+  };
+  const hideTipSoon = () => {
+    if (tipTimer.current) clearTimeout(tipTimer.current);
+    tipTimer.current = setTimeout(() => setTipOpen(false), 120);
+  };
+  useEffect(
+    () => () => {
+      if (tipTimer.current) clearTimeout(tipTimer.current);
+    },
+    [],
+  );
   return (
     <button
       type="button"
@@ -3135,21 +3399,28 @@ function FinancePromoBonusesCard() {
         <div className="flex items-center justify-between gap-3">
           <div className="relative z-20 flex min-w-0 items-center gap-1.5">
             <span className="text-sm font-medium text-gray-600">{t('promoBonuses')}</span>
-            <span className="tooltip justify-start">
-              <span
-                role="button"
-                tabIndex={0}
-                onClick={(e) => e.stopPropagation()}
-                onKeyDown={(e) => e.stopPropagation()}
-                className="inline-flex text-gray-400 transition-colors hover:text-gray-600"
-                aria-label={t('promoBonuses')}
-              >
-                <InfoCircleFill className="h-4 w-4" aria-hidden />
-              </span>
-              <span className="tooltip-text !bottom-auto !left-0 !top-full !z-50 !mt-1.5 !w-[17rem] !max-w-[17rem] !translate-x-0 !whitespace-normal !py-2.5 !px-3 !text-left text-xs !font-normal !leading-snug">
-                {t('promoBonusesHelp')}
-              </span>
+            <span
+              ref={setTipAnchorEl}
+              role="button"
+              tabIndex={0}
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.stopPropagation()}
+              onMouseEnter={showTip}
+              onMouseLeave={hideTipSoon}
+              className="inline-flex text-gray-400 transition-colors hover:text-gray-600"
+              aria-label={t('promoBonuses')}
+            >
+              <InfoCircleFill className="h-4 w-4" aria-hidden />
             </span>
+            <FinanceFloatingTip
+              open={tipOpen}
+              anchorEl={tipAnchorEl}
+              widthClass="w-[17rem]"
+              onMouseEnter={showTip}
+              onMouseLeave={hideTipSoon}
+            >
+              <p className="mb-0">{t('promoBonusesHelp')}</p>
+            </FinanceFloatingTip>
           </div>
           <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-gray-700 ring-1 ring-black/[0.06]">
             <ArrowUpRightIcon className="h-4 w-4" />
@@ -3583,39 +3854,63 @@ function startOfYear(date: Date): Date {
   return new Date(date.getFullYear(), 0, 1);
 }
 
-type FinancePeriodPreset = 'all' | 'day' | 'week' | 'quarter' | 'year';
+/** RITM Range picker presets — Figma Финансы 135:41450 */
+type FinancePeriodPreset =
+  | 'custom'
+  | 'yesterday'
+  | 'today'
+  | 'week'
+  | 'month'
+  | 'quarter'
+  | 'year'
+  | 'all';
 
-const FINANCE_PERIOD_PRESETS = (): { id: FinancePeriodPreset; label: string }[] => [
-  { id: 'all', label: tFinance('allPeriod') },
-  { id: 'day', label: tFinance('day') },
+const FINANCE_RANGE_PRESETS = (): { id: FinancePeriodPreset; label: string }[] => [
+  { id: 'custom', label: 'Произвольные даты' },
+  { id: 'yesterday', label: tFinance('yesterday') },
+  { id: 'today', label: 'Сегодня' },
   { id: 'week', label: tFinance('week') },
+  { id: 'month', label: 'Текущий месяц' },
   { id: 'quarter', label: tFinance('quarter') },
   { id: 'year', label: tFinance('year') },
+  { id: 'all', label: 'Всё время' },
 ];
 
-function financePresetRange(preset: Exclude<FinancePeriodPreset, 'all'>, today: Date): { from: Date; to: Date } {
-  const to = startOfDay(today);
-  const from =
-    preset === 'day'
-      ? to
-      : preset === 'week'
-        ? startOfWeek(to)
-        : preset === 'quarter'
-          ? startOfQuarter(to)
-          : startOfYear(to);
-  return { from, to };
+function startOfMonth(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
 }
 
-function activeFinancePreset(period: FinancePeriod, today: Date): FinancePeriodPreset | null {
+function financePresetRange(
+  preset: Exclude<FinancePeriodPreset, 'all' | 'custom'>,
+  today: Date,
+): { from: Date; to: Date } {
+  const to = startOfDay(today);
+  if (preset === 'yesterday') {
+    const y = new Date(to.getFullYear(), to.getMonth(), to.getDate() - 1);
+    return { from: y, to: y };
+  }
+  if (preset === 'today') return { from: to, to };
+  if (preset === 'week') return { from: startOfWeek(to), to };
+  if (preset === 'month') return { from: startOfMonth(to), to };
+  if (preset === 'quarter') return { from: startOfQuarter(to), to };
+  return { from: startOfYear(to), to };
+}
+
+function activeFinancePreset(period: FinancePeriod, today: Date): FinancePeriodPreset {
   if (period.kind === 'all') return 'all';
   const from = startOfDay(period.from).getTime();
   const to = startOfDay(period.to).getTime();
-  if (to !== startOfDay(today).getTime()) return null;
-  if (from === financePresetRange('day', today).from.getTime()) return 'day';
-  if (from === financePresetRange('week', today).from.getTime()) return 'week';
-  if (from === financePresetRange('quarter', today).from.getTime()) return 'quarter';
-  if (from === financePresetRange('year', today).from.getTime()) return 'year';
-  return null;
+  const match = (id: Exclude<FinancePeriodPreset, 'all' | 'custom'>) => {
+    const range = financePresetRange(id, today);
+    return from === range.from.getTime() && to === range.to.getTime();
+  };
+  if (match('yesterday')) return 'yesterday';
+  if (match('today')) return 'today';
+  if (match('week')) return 'week';
+  if (match('month')) return 'month';
+  if (match('quarter')) return 'quarter';
+  if (match('year')) return 'year';
+  return 'custom';
 }
 
 function startOfDay(date: Date): Date {
@@ -3645,12 +3940,18 @@ function formatFinanceDay(date: Date): string {
   return formatFinanceDayLocale(date);
 }
 
-function formatFinancePeriodLabel(period: FinancePeriod): string {
-  if (period.kind === 'all') return tFinance('selectPeriod');
+/** Чип и заголовок периода: 01.11.2026-03.11.2026 */
+function formatFinancePeriodRangeNumeric(period: Extract<FinancePeriod, { kind: 'range' }>): string {
   const from = startOfDay(period.from);
   const to = startOfDay(period.to);
-  if (from.getTime() === to.getTime()) return formatFinanceDay(from);
-  return `${formatFinanceDay(from)} — ${formatFinanceDay(to)}`;
+  const fromLabel = formatFinanceInputDate(from);
+  if (from.getTime() === to.getTime()) return fromLabel;
+  return `${fromLabel}-${formatFinanceInputDate(to)}`;
+}
+
+function formatFinancePeriodLabel(period: FinancePeriod): string {
+  if (period.kind === 'all') return tFinance('selectPeriod');
+  return formatFinancePeriodRangeNumeric(period);
 }
 
 function formatFinanceInputDate(date: Date): string {
@@ -3659,14 +3960,15 @@ function formatFinanceInputDate(date: Date): string {
 
 const FINANCE_WEEKDAYS = () => financeWeekdayLabels();
 
-function buildFinanceMonthCells(year: number, month: number): Array<Date | null> {
+function buildFinanceMonthCells(year: number, month: number): Date[] {
   const first = new Date(year, month, 1);
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
   const lead = (first.getDay() + 6) % 7;
-  const cells: Array<Date | null> = Array.from({ length: lead }, () => null);
-  for (let day = 1; day <= daysInMonth; day += 1) cells.push(new Date(year, month, day));
-  while (cells.length % 7 !== 0) cells.push(null);
-  return cells;
+  const start = new Date(year, month, 1 - lead);
+  return Array.from({ length: 42 }, (_, index) => {
+    const day = new Date(start);
+    day.setDate(start.getDate() + index);
+    return startOfDay(day);
+  });
 }
 
 function FinancePeriodPicker({
@@ -3674,12 +3976,15 @@ function FinancePeriodPicker({
   onChange,
   size = 'md',
   presentation = 'menu',
+  appearance = 'chip',
   sheetContainer = null,
 }: {
   value: FinancePeriod;
   onChange: (next: FinancePeriod) => void;
   size?: 'md' | 'sm';
   presentation?: 'menu' | 'sheet';
+  /** field — RITM Form-Field + calendar trailing (Figma 22:14820) */
+  appearance?: 'chip' | 'field';
   sheetContainer?: HTMLElement | null;
 }) {
   const { t, bcp47, locale } = useFinanceLocale();
@@ -3691,6 +3996,7 @@ function FinancePeriodPicker({
   const [viewMonth, setViewMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [draftFrom, setDraftFrom] = useState<Date | null>(null);
   const [draftTo, setDraftTo] = useState<Date | null>(null);
+  const [draftPreset, setDraftPreset] = useState<FinancePeriodPreset>('custom');
   const [pickingEnd, setPickingEnd] = useState(false);
   const [startInput, setStartInput] = useState('');
   const [endInput, setEndInput] = useState('');
@@ -3704,6 +4010,8 @@ function FinancePeriodPicker({
   };
 
   const openPicker = () => {
+    const preset = activeFinancePreset(value, today);
+    setDraftPreset(preset);
     if (value.kind === 'range') {
       syncDraft(startOfDay(value.from), startOfDay(value.to));
       setViewMonth(new Date(value.from.getFullYear(), value.from.getMonth(), 1));
@@ -3723,7 +4031,7 @@ function FinancePeriodPicker({
     const update = () => {
       const rect = rootRef.current?.getBoundingClientRect();
       if (!rect) return;
-      const width = Math.min(320, window.innerWidth - 32);
+      const width = Math.min(977, window.innerWidth - 32);
       const left = Math.min(Math.max(16, rect.left), window.innerWidth - width - 16);
       setMenuPos({ top: rect.bottom + 6, left });
     };
@@ -3757,6 +4065,7 @@ function FinancePeriodPicker({
 
   const pickDay = (day: Date) => {
     if (day > today) return;
+    setDraftPreset('custom');
     if (!pickingEnd || !draftFrom) {
       syncDraft(day, day);
       setPickingEnd(true);
@@ -3777,231 +4086,384 @@ function FinancePeriodPicker({
     const [from, to] = start <= end ? [start, end] : [end, start];
     const clampedTo = to > today ? today : to;
     const clampedFrom = from > clampedTo ? clampedTo : from;
+    setDraftPreset('custom');
     syncDraft(clampedFrom, clampedTo);
     setPickingEnd(false);
     setViewMonth(new Date(clampedFrom.getFullYear(), clampedFrom.getMonth(), 1));
   };
 
-  const applyPreset = (preset: FinancePeriodPreset) => {
+  const selectPreset = (preset: FinancePeriodPreset) => {
+    setDraftPreset(preset);
+    setPickingEnd(false);
+    if (preset === 'custom') return;
     if (preset === 'all') {
-      onChange({ kind: 'all' });
-    } else {
-      const { from, to } = financePresetRange(preset, today);
-      onChange({ kind: 'range', from, to });
+      syncDraft(null, null);
+      return;
     }
-    setOpen(false);
+    const { from, to } = financePresetRange(preset, today);
+    syncDraft(from, to);
+    setViewMonth(new Date(from.getFullYear(), from.getMonth(), 1));
   };
 
   const applyRange = () => {
+    if (draftPreset === 'all') {
+      onChange({ kind: 'all' });
+      setOpen(false);
+      return;
+    }
     if (!draftFrom || !draftTo) return;
     const [from, to] = draftFrom <= draftTo ? [draftFrom, draftTo] : [draftTo, draftFrom];
     onChange({ kind: 'range', from, to });
     setOpen(false);
   };
 
-  const cells = buildFinanceMonthCells(viewMonth.getFullYear(), viewMonth.getMonth());
-  const monthTitle = viewMonth.toLocaleDateString(bcp47, { month: 'long', year: 'numeric' });
-  void locale; // re-render calendar labels when locale changes
+  const cancelPicker = () => setOpen(false);
+
+  const shiftViewMonth = (delta: number) => {
+    setViewMonth((month) => new Date(month.getFullYear(), month.getMonth() + delta, 1));
+  };
+
+  void locale;
+  const rightMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1);
   const nextMonthDisabled =
-    viewMonth.getFullYear() === today.getFullYear() && viewMonth.getMonth() === today.getMonth();
+    rightMonth.getFullYear() > today.getFullYear() ||
+    (rightMonth.getFullYear() === today.getFullYear() && rightMonth.getMonth() >= today.getMonth());
   const rangeFrom = draftFrom && draftTo && draftFrom > draftTo ? draftTo : draftFrom;
   const rangeTo = draftFrom && draftTo && draftFrom > draftTo ? draftFrom : draftTo;
-  const selectedPreset = activeFinancePreset(value, today);
+  const canApply = draftPreset === 'all' || Boolean(draftFrom && draftTo);
 
-  const pickerBody = (
-    <>
-      <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label={t('selectPeriod')}>
-        {FINANCE_PERIOD_PRESETS().map((preset) => {
-          const active = selectedPreset === preset.id;
+  const renderMonthGrid = (monthDate: Date) => {
+    const year = monthDate.getFullYear();
+    const month = monthDate.getMonth();
+    const cells = buildFinanceMonthCells(year, month);
+    const monthTitle = monthDate.toLocaleDateString(bcp47, { month: 'long', year: 'numeric' });
+    return (
+      <div className="flex w-full min-w-0 flex-col">
+        <div className="mb-2 flex items-center justify-between px-1">
+          <button
+            type="button"
+            onClick={() => shiftViewMonth(-1)}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-gray-500 transition-colors hover:bg-[#F0F0F2] hover:text-gray-900"
+            aria-label={t('previousMonth')}
+          >
+            <ChevronDown className="h-4 w-4 rotate-90" aria-hidden />
+          </button>
+          <p className="mb-0 text-sm font-medium capitalize tracking-[0.3px] text-gray-900">{monthTitle}</p>
+          <button
+            type="button"
+            disabled={nextMonthDisabled}
+            onClick={() => shiftViewMonth(1)}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-gray-500 transition-colors hover:bg-[#F0F0F2] hover:text-gray-900 disabled:cursor-default disabled:text-gray-300 disabled:hover:bg-transparent"
+            aria-label={t('nextMonth')}
+          >
+            <ChevronDown className="h-4 w-4 -rotate-90" aria-hidden />
+          </button>
+        </div>
+        <div className="mb-1 grid grid-cols-7 border-b border-[#F0F0F2] pb-1">
+          {FINANCE_WEEKDAYS().map((label, index) => (
+            <div
+              key={`${label}-${index}`}
+              className="py-1 text-center text-[12px] font-medium text-gray-400"
+            >
+              {label}
+            </div>
+          ))}
+        </div>
+        <div className="grid grid-cols-7">
+          {cells.map((day, index) => {
+            const outside = day.getMonth() !== month;
+            const disabled = day > today;
+            const isStart = Boolean(rangeFrom && day.getTime() === rangeFrom.getTime());
+            const isEnd = Boolean(rangeTo && day.getTime() === rangeTo.getTime());
+            const inRange = Boolean(rangeFrom && rangeTo && day >= rangeFrom && day <= rangeTo);
+            const alone = isStart && isEnd;
+            const col = index % 7;
+            const roundLeft = inRange && (isStart || col === 0);
+            const roundRight = inRange && (isEnd || col === 6);
+            const endpoint = isStart || isEnd;
+            return (
+              <button
+                key={`${day.toISOString()}-${month}`}
+                type="button"
+                disabled={disabled}
+                onClick={() => pickDay(day)}
+                className={`relative flex h-9 items-center justify-center text-sm tabular-nums tracking-[0.2px] ${
+                  disabled
+                    ? 'cursor-default text-gray-300'
+                    : outside
+                      ? 'text-gray-400'
+                      : 'text-gray-900'
+                }`}
+              >
+                {inRange && !endpoint ? (
+                  <span
+                    aria-hidden
+                    className={`absolute inset-y-1 bg-[#F0F0F2] ${
+                      roundLeft ? 'left-1 rounded-l-[8px]' : 'left-0'
+                    } ${roundRight ? 'right-1 rounded-r-[8px]' : 'right-0'}`}
+                  />
+                ) : null}
+                {alone ? (
+                  <span aria-hidden className="absolute inset-1 rounded-[8px] bg-[#F0F0F2]" />
+                ) : null}
+                <span
+                  className={`relative z-[1] inline-flex h-8 w-8 items-center justify-center rounded-[8px] ${
+                    endpoint ? 'bg-[#9C45FD] font-medium text-white' : ''
+                  }`}
+                >
+                  {day.getDate()}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  const dateField = (args: {
+    label: string;
+    value: string;
+    onChange: (next: string) => void;
+    ariaLabel: string;
+  }) => (
+    <label className="flex w-full min-w-0 flex-col gap-1 px-4">
+      <span className="text-xs font-medium tracking-[0.2px] text-gray-500">{args.label}</span>
+      <input
+        value={args.value}
+        onChange={(event) => args.onChange(event.target.value)}
+        onBlur={commitInputs}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') commitInputs();
+        }}
+        inputMode="numeric"
+        placeholder="дд.мм.гггг"
+        aria-label={args.ariaLabel}
+        className="h-[44px] w-full rounded-[10px] border border-transparent bg-[#F6F6F8] px-3 text-sm font-medium tabular-nums tracking-[0.3px] text-gray-900 outline-none transition-colors hover:bg-[#EEEEF1] focus:bg-[#EEEEF1]"
+      />
+    </label>
+  );
+
+  const presetsList = (
+    <div className="flex w-[220px] shrink-0 flex-col gap-2 py-2" role="radiogroup" aria-label={t('selectPeriod')}>
+      {FINANCE_RANGE_PRESETS().map((preset) => {
+        const active = draftPreset === preset.id;
+        return (
+          <button
+            key={preset.id}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => selectPreset(preset.id)}
+            className="flex h-9 w-full items-center gap-2.5 rounded-[10px] px-3 text-left text-sm font-medium tracking-[0.3px] text-gray-900 transition-colors hover:bg-[#F6F6F8]"
+          >
+            <RitmRadioMark selected={active} />
+            <span className="min-w-0 flex-1 truncate">{preset.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const footerActions = (
+    <div className="flex items-center gap-2.5 p-2">
+      <button
+        type="button"
+        onClick={applyRange}
+        disabled={!canApply}
+        className="inline-flex h-11 min-w-[133px] items-center justify-center rounded-[10px] bg-[#9C45FD] px-5 text-[16px] font-medium tracking-[0.4px] text-white transition-colors hover:bg-[#8A35E8] disabled:cursor-default disabled:bg-[#E8E8EC] disabled:text-gray-400"
+      >
+        Применить
+      </button>
+      <button
+        type="button"
+        onClick={cancelPicker}
+        className="inline-flex h-11 min-w-[123px] items-center justify-center rounded-[10px] bg-[#F0F0F2] px-5 text-[16px] font-medium tracking-[0.4px] text-gray-900 transition-colors hover:bg-[#E8E8EC]"
+      >
+        Отменить
+      </button>
+    </div>
+  );
+
+  const pickerBodyDesktop = (
+    <div className="flex w-full flex-col">
+      <div className="flex gap-0 px-0 pt-2">
+        {presetsList}
+        <div className="flex min-w-0 flex-1 gap-0">
+          <div className="flex min-w-0 flex-1 flex-col gap-3 border-l border-[#F0F0F2] pb-2 pt-0">
+            {dateField({
+              label: 'Начало',
+              value: startInput,
+              onChange: setStartInput,
+              ariaLabel: 'Дата начала',
+            })}
+            <div className="px-2">{renderMonthGrid(viewMonth)}</div>
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-3 border-l border-[#F0F0F2] pb-2 pt-0">
+            {dateField({
+              label: 'Конец',
+              value: endInput,
+              onChange: setEndInput,
+              ariaLabel: 'Дата конца',
+            })}
+            <div className="px-2">{renderMonthGrid(rightMonth)}</div>
+          </div>
+        </div>
+      </div>
+      <div className="border-t border-[#F0F0F2]">{footerActions}</div>
+    </div>
+  );
+
+  const pickerBodyMobile = (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1" role="radiogroup" aria-label={t('selectPeriod')}>
+        {FINANCE_RANGE_PRESETS().map((preset) => {
+          const active = draftPreset === preset.id;
           return (
             <button
               key={preset.id}
               type="button"
-              aria-pressed={active}
-              onClick={() => applyPreset(preset.id)}
-              className={`rounded-lg px-2.5 py-1.5 text-sm transition-colors ${
-                active
-                  ? 'bg-[#F3F5F8] font-semibold text-gray-950'
-                  : 'text-gray-600 hover:bg-[#F3F5F8] hover:text-gray-900'
-              }`}
+              role="radio"
+              aria-checked={active}
+              onClick={() => selectPreset(preset.id)}
+              className="flex h-10 w-full items-center gap-2.5 rounded-[10px] px-3 text-left text-[15px] font-medium text-gray-900 active:bg-[#F2F2F7]"
             >
-              {preset.label}
+              <RitmRadioMark selected={active} />
+              <span>{preset.label}</span>
             </button>
           );
         })}
       </div>
-
-      <div className="mb-2 flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => setViewMonth((month) => new Date(month.getFullYear(), month.getMonth() - 1, 1))}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 hover:bg-[#F3F5F8] hover:text-gray-800"
-          aria-label={t('previousMonth')}
-        >
-          <ChevronDown className="h-4 w-4 rotate-90" aria-hidden />
-        </button>
-        <p className="text-sm font-semibold capitalize text-gray-900">{monthTitle}</p>
-        <button
-          type="button"
-          disabled={nextMonthDisabled}
-          onClick={() => setViewMonth((month) => new Date(month.getFullYear(), month.getMonth() + 1, 1))}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 hover:bg-[#F3F5F8] hover:text-gray-800 disabled:cursor-default disabled:text-gray-300 disabled:hover:bg-transparent"
-          aria-label={t('nextMonth')}
-        >
-          <ChevronDown className="h-4 w-4 -rotate-90" aria-hidden />
-        </button>
-      </div>
-
-      <div className="mb-1 grid grid-cols-7">
-        {FINANCE_WEEKDAYS().map((label, index) => (
-          <div
-            key={`${label}-${index}`}
-            className={`py-1 text-center text-[11px] font-medium ${
-              index >= 5 ? 'text-[#E86B7A]' : 'text-gray-400'
-            }`}
-          >
-            {label}
-          </div>
-        ))}
-      </div>
-      <div className="grid grid-cols-7">
-        {cells.map((day, index) => {
-          if (!day) return <div key={`empty-${index}`} className="h-8" />;
-          const disabled = day > today;
-          const isStart = Boolean(rangeFrom && day.getTime() === rangeFrom.getTime());
-          const isEnd = Boolean(rangeTo && day.getTime() === rangeTo.getTime());
-          const inRange = Boolean(rangeFrom && rangeTo && day >= rangeFrom && day <= rangeTo);
-          const alone = isStart && isEnd;
-          const col = index % 7;
-          const roundLeft = inRange && (isStart || col === 0);
-          const roundRight = inRange && (isEnd || col === 6);
-          const isWeekend = day.getDay() === 0 || day.getDay() === 6;
-          return (
-            <button
-              key={day.toISOString()}
-              type="button"
-              disabled={disabled}
-              onClick={() => pickDay(day)}
-              className={`relative flex h-8 items-center justify-center text-sm tabular-nums ${
-                disabled
-                  ? 'cursor-default text-gray-300'
-                  : isWeekend
-                    ? 'text-[#E86B7A]'
-                    : 'text-gray-900'
-              }`}
-            >
-              {inRange && (
-                <span
-                  aria-hidden
-                  className={
-                    alone
-                      ? 'absolute inset-y-0.5 left-0.5 right-0.5 rounded-full bg-[#ECEEF2]'
-                      : `absolute inset-y-0.5 bg-[#ECEEF2] ${
-                          roundLeft ? 'left-0.5 rounded-l-full' : 'left-0'
-                        } ${roundRight ? 'right-0.5 rounded-r-full' : 'right-0'}`
-                  }
-                />
-              )}
-              <span className={`relative z-[1] ${isStart || isEnd ? 'font-semibold' : ''}`}>
-                {day.getDate()}
-              </span>
-            </button>
-          );
+      <div className="grid grid-cols-2 gap-2">
+        {dateField({
+          label: 'Начало',
+          value: startInput,
+          onChange: setStartInput,
+          ariaLabel: 'Дата начала',
+        })}
+        {dateField({
+          label: 'Конец',
+          value: endInput,
+          onChange: setEndInput,
+          ariaLabel: 'Дата конца',
         })}
       </div>
-
-      <div className="mt-3 flex items-center gap-2 border-t border-gray-100 pt-3">
-        <input
-          value={startInput}
-          onChange={(event) => setStartInput(event.target.value)}
-          onBlur={commitInputs}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') commitInputs();
-          }}
-          inputMode="numeric"
-          placeholder="дд.мм.гггг"
-          aria-label="Дата начала"
-          className="h-9 min-w-0 flex-1 rounded-lg border border-transparent bg-[#F3F5F8] px-2 text-sm tabular-nums text-gray-900 outline-none transition-colors hover:bg-[#E6E9EE] focus:border-[#9A41FE] focus:ring-1 focus:ring-[#9A41FE]"
-        />
-        <span className="text-gray-300">—</span>
-        <input
-          value={endInput}
-          onChange={(event) => setEndInput(event.target.value)}
-          onBlur={commitInputs}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') commitInputs();
-          }}
-          inputMode="numeric"
-          placeholder="дд.мм.гггг"
-          aria-label="Дата конца"
-          className="h-9 min-w-0 flex-1 rounded-lg border border-transparent bg-[#F3F5F8] px-2 text-sm tabular-nums text-gray-900 outline-none transition-colors hover:bg-[#E6E9EE] focus:border-[#9A41FE] focus:ring-1 focus:ring-[#9A41FE]"
-        />
-      </div>
-      <button
-        type="button"
-        onClick={applyRange}
-        disabled={!draftFrom || !draftTo}
-        className="mt-3 h-9 w-full rounded-lg bg-[#9A41FE] text-sm font-semibold text-white transition-colors hover:bg-[#8A35E8] disabled:cursor-default disabled:bg-gray-200 disabled:text-gray-400"
-      >
-        Применить
-      </button>
-    </>
+      {renderMonthGrid(viewMonth)}
+      {footerActions}
+    </div>
   );
 
+  const pickerBody = useSheet ? pickerBodyMobile : pickerBodyDesktop;
+
   const isFiltered = value.kind !== 'all';
+  const periodLabel = formatFinancePeriodLabel(value);
 
   return (
-    <div className="relative w-max" ref={rootRef}>
-      <div
-        className={`${ritmChipsActionClass(size)} ${open ? ritmChipsActionOpenClass(size) : ''} ${
-          isFiltered ? (size === 'sm' ? '!pr-1' : '!pr-1.5') : ''
-        }`}
-      >
-        <button
-          type="button"
-          aria-label="Период"
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          onClick={openPicker}
-          className={`inline-flex min-w-0 items-center gap-1 text-left ${
-            isFiltered ? 'pr-1' : 'w-full justify-between'
+    <div className={`relative ${appearance === 'field' ? 'w-full min-w-[220px]' : 'w-max'}`} ref={rootRef}>
+      {appearance === 'field' ? (
+        <div
+          className={`flex h-9 w-full items-center gap-1 overflow-hidden rounded-[10px] bg-[#F6F6F8] p-1 transition-colors ${
+            open ? 'bg-[#EEEEF1]' : 'hover:bg-[#EEEEF1]'
           }`}
         >
-          <span className={`inline-flex min-w-0 items-center ${size === 'sm' ? 'gap-1' : 'gap-1.5'}`}>
-            <Calendar
-              className={`${size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4'} shrink-0 text-gray-400`}
-              aria-hidden
-            />
-            <span className="truncate">{formatFinancePeriodLabel(value)}</span>
-          </span>
-          {!isFiltered ? (
-            <ChevronDown
-              className={`${ritmChipsChevronClass(size)} ${open ? 'rotate-180' : ''}`}
-              aria-hidden
-            />
-          ) : null}
-        </button>
-        {isFiltered ? (
           <button
             type="button"
-            aria-label="Сбросить период"
-            onClick={() => {
-              onChange({ kind: 'all' });
-              setOpen(false);
-            }}
-            className={`inline-flex shrink-0 items-center justify-center rounded-full bg-black text-white transition-opacity hover:opacity-80 ${
-              size === 'sm' ? 'h-4 w-4' : 'h-5 w-5'
+            aria-label="Период"
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            onClick={openPicker}
+            className="flex min-w-0 flex-1 items-center px-3 py-1 text-left"
+          >
+            <span
+              className={`truncate text-sm font-medium tracking-[0.3px] text-gray-900 ${
+                isFiltered ? '' : 'opacity-40'
+              }`}
+            >
+              {periodLabel}
+            </span>
+          </button>
+          {isFiltered ? (
+            <button
+              type="button"
+              aria-label="Сбросить период"
+              data-testid="form-field-clear"
+              onClick={(event) => {
+                event.stopPropagation();
+                onChange({ kind: 'all' });
+                setOpen(false);
+              }}
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-gray-900 transition-colors hover:bg-[#E8E8EC]"
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+          ) : null}
+          <button
+            type="button"
+            aria-label="Открыть календарь"
+            onClick={openPicker}
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[#F0F0F2] text-gray-900 transition-colors hover:bg-[#E8E8EC]"
+          >
+            <RitmIconCalendar className="h-4 w-4" />
+          </button>
+        </div>
+      ) : (
+        <div
+          className={
+            isFiltered
+              ? `inline-flex w-max items-center justify-between gap-1 whitespace-nowrap border-0 bg-black text-white transition-colors hover:bg-[#1A1A1A] ${
+                  size === 'sm'
+                    ? 'h-7 rounded-[10px] py-0 pl-2.5 pr-1 text-xs font-medium'
+                    : 'h-9 rounded-[10px] py-0 pl-3 pr-1.5 text-sm font-medium'
+                }`
+              : `${ritmChipsActionClass(size)} ${open ? ritmChipsActionOpenClass(size) : ''}`
+          }
+        >
+          <button
+            type="button"
+            aria-label="Период"
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            onClick={openPicker}
+            className={`inline-flex min-w-0 items-center gap-1 text-left ${
+              isFiltered ? 'pr-1' : 'w-full justify-between'
             }`}
           >
-            <X className={size === 'sm' ? 'h-2.5 w-2.5' : 'h-3 w-3'} aria-hidden />
+            <span className={`inline-flex min-w-0 items-center ${size === 'sm' ? 'gap-1' : 'gap-1.5'}`}>
+              <Calendar
+                className={`${size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4'} shrink-0 ${
+                  isFiltered ? 'text-white/70' : 'text-gray-400'
+                }`}
+                aria-hidden
+              />
+              <span className="truncate">{periodLabel}</span>
+            </span>
+            {!isFiltered ? (
+              <ChevronDown
+                className={`${ritmChipsChevronClass(size)} ${open ? 'rotate-180' : ''}`}
+                aria-hidden
+              />
+            ) : null}
           </button>
-        ) : null}
-      </div>
+          {isFiltered ? (
+            <button
+              type="button"
+              aria-label="Сбросить период"
+              onClick={() => {
+                onChange({ kind: 'all' });
+                setOpen(false);
+              }}
+              className={`${RITM_SELECT_CLEAR_BTN_CLASS} ${size === 'sm' ? 'h-4 w-4' : 'h-5 w-5'}`}
+            >
+              <X className={size === 'sm' ? 'h-2.5 w-2.5' : 'h-3 w-3'} aria-hidden />
+            </button>
+          ) : null}
+        </div>
+      )}
 
       {useSheet ? (
         <MobileSheet
           open={open}
-          onClose={() => setOpen(false)}
+          onClose={cancelPicker}
           title="Период"
           container={sheetContainer}
         >
@@ -4014,7 +4476,7 @@ function FinancePeriodPicker({
               role="dialog"
               aria-label="Выбрать период"
               style={{ top: menuPos.top, left: menuPos.left }}
-              className="fixed z-[200] w-[min(320px,calc(100vw-2rem))] rounded-xl border border-gray-100 bg-white p-3 shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
+              className="fixed z-[200] w-[min(977px,calc(100vw-2rem))] overflow-hidden rounded-[16px] border border-[#F0F0F2] bg-white shadow-[0_12px_40px_rgba(0,0,0,0.14)]"
             >
               {pickerBody}
             </div>,
@@ -4063,21 +4525,13 @@ function FinanceMonthGroups<T>({
   getAmount: (row: T) => number;
   rowKey: (row: T) => string;
   renderRow: (row: T) => React.ReactNode;
-  /** Группировать по дням даже при выбранном периоде */
+  /** @deprecated Дневные группы всегда — и при «все», и при выбранном периоде */
   groupMonths?: boolean;
   renderMonthHeader?: (args: { key: string; title: string; total: number }) => React.ReactNode;
 }) {
   const { t, locale } = useFinanceLocale();
-  const shouldGroup = groupMonths || period.kind === 'all';
-  if (!shouldGroup) {
-    return (
-      <>
-        {rows.map((row) => (
-          <React.Fragment key={rowKey(row)}>{renderRow(row)}</React.Fragment>
-        ))}
-      </>
-    );
-  }
+  void groupMonths;
+  void period;
 
   const totals = new Map<string, number>();
   for (const row of sourceRows) {
@@ -4120,10 +4574,10 @@ function FinanceMonthGroups<T>({
                   {renderMonthHeader ? (
                     renderMonthHeader({ key, title, total })
                   ) : (
-                    <div className="flex items-baseline gap-3">
-                      <span className="text-base font-semibold text-gray-500">{title}</span>
-                      <span className="whitespace-nowrap text-base font-semibold tabular-nums text-gray-900">
-                        {formatFinanceMoney(total)}
+                    <div className="flex items-center gap-[5px] pt-3 text-sm font-semibold tracking-[0.3px] text-gray-900">
+                      <span>{title}:</span>
+                      <span className="whitespace-nowrap tabular-nums">
+                        {formatFinanceNumber(total)} {amountSuffix}
                       </span>
                     </div>
                   )}
@@ -4179,15 +4633,26 @@ function FinanceMobileOpsList({
   amountSuffix,
   onOpen,
   emptyHint,
+  periodEmpty,
+  onResetPeriod,
 }: {
   ops: MobileOp[];
   amountSuffix: string;
   onOpen: (op: MobileOp) => void;
   emptyHint?: string;
+  periodEmpty?: boolean;
+  onResetPeriod?: () => void;
 }) {
   const { t, locale } = useFinanceLocale();
   void locale;
   if (ops.length === 0) {
+    if (periodEmpty && onResetPeriod) {
+      return (
+        <div className="rounded-2xl bg-white">
+          <FinancePeriodEmptyState onReset={onResetPeriod} />
+        </div>
+      );
+    }
     return (
       <div className="rounded-2xl bg-white px-4 py-10 text-center">
         <p className="mb-0 text-[15px] font-medium text-gray-900">{t('nothingFound')}</p>
@@ -4365,7 +4830,7 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [mobileOp, setMobileOp] = useState<MobileOp | null>(null);
   const balanceSpend = useBalanceSpend();
-  const asideWidthClass = 'lg:w-[380px]';
+  const asideWidthClass = 'lg:w-[340px]';
   const [bufferSubTab, setBufferSubTab] = useState<'accrued' | 'spent'>('accrued');
   const [historySection, setHistorySection] = useState<'campaigns' | 'account' | 'balance' | 'bonuses'>(
     'campaigns',
@@ -4375,7 +4840,6 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
   );
   const [period, setPeriod] = useState<FinancePeriod>({ kind: 'all' });
   const [channels, setChannels] = useState<FinanceChannel[]>([]);
-  const [mediaExpenseFilter, setMediaExpenseFilter] = useState<'all' | MediaExpenseTag>('all');
   const [mediaBillings, setMediaBillings] = useState<MediaBilling[]>([]);
   const [sources, setSources] = useState<string[]>([]);
   const { profileId } = useProfile();
@@ -4388,11 +4852,10 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
         return contract ? channels.includes(contract.channel) : channels.includes('promotion');
       });
     }
+    // Только Wibes: свои источники. Иначе базовые Счёт / Баланс / Промо бонусы —
+    // без дубля «Промо-бонусы» и лишнего «Бонусы» из WIBES_EXPENSE_SOURCES.
     const onlyWibes = channels.length === 1 && channels[0] === 'wibes';
     if (onlyWibes) return [...WIBES_EXPENSE_SOURCES];
-    if (channels.length === 0 || channels.includes('wibes')) {
-      return Array.from(new Set([...EXPENSE_SOURCES, ...WIBES_EXPENSE_SOURCES]));
-    }
     return [...EXPENSE_SOURCES];
   }, [channels, specialContractor]);
   const channelOptions = specialContractor
@@ -4403,10 +4866,9 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
     ...(specialContractor ? [] : [{ value: 'account', label: labels.account }]),
     { value: 'bonuses', label: specialContractor ? 'Истёкшие бонусы' : labels.bonuses },
   ];
-  const showMediaExpenseFilter = !specialContractor && channels.includes('media');
   const onlyWibesChannel = channels.length === 1 && channels[0] === 'wibes';
   const [topupStatus, setTopupStatus] = useState<'all' | TopupStatus>('all');
-  const [topupMethodFilter, setTopupMethodFilter] = useState<'all' | TopupMethod>('all');
+  const [topupMethods, setTopupMethods] = useState<TopupMethod[]>([]);
   const [refundFundsFilter, setRefundFundsFilter] = useState<'all' | PendingRefundFunds>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [visibleExpenseCount, setVisibleExpenseCount] = useState(EXPENSE_PAGE_SIZE);
@@ -4432,11 +4894,11 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
     setVisibleExpenseCount(EXPENSE_PAGE_SIZE);
     setVisibleTopupCount(EXPENSE_PAGE_SIZE);
   };
+  const resetFinancePeriod = () => setFinancePeriod({ kind: 'all' });
 
   useEffect(() => {
     setChannels([]);
     setSources([]);
-    setMediaExpenseFilter('all');
     setMediaBillings([]);
     setVisibleExpenseCount(EXPENSE_PAGE_SIZE);
     setVisibleTopupCount(EXPENSE_PAGE_SIZE);
@@ -4448,14 +4910,6 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
 
   const filteredRows = (specialContractor ? SPECIAL_CONTRACTOR_EXPENSES : DEMO_EXPENSES).filter((row) => {
     if (channels.length > 0 && !channels.includes(row.channel)) return false;
-    if (
-      showMediaExpenseFilter &&
-      mediaExpenseFilter !== 'all' &&
-      row.channel === 'media' &&
-      row.mediaTag !== mediaExpenseFilter
-    ) {
-      return false;
-    }
     if (specialContractor && mediaBillings.length > 0 && row.channel === 'media') {
       const contract = CONTRACT_BY_SOURCE[row.source];
       if (!contract?.mediaBilling || !mediaBillings.includes(contract.mediaBilling)) return false;
@@ -4469,8 +4923,7 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
       row.campaignName.toLowerCase().includes(q) ||
       row.campaignType.toLowerCase().includes(q) ||
       row.source.toLowerCase().includes(q) ||
-      (row.documentNo == null ? 'в обработке'.includes(q) : String(row.documentNo).includes(q)) ||
-      (row.mediaTag ? MEDIA_EXPENSE_TAG_LABEL[row.mediaTag].toLowerCase().includes(q) : false)
+      (row.documentNo == null ? 'в обработке'.includes(q) : String(row.documentNo).includes(q))
     );
   });
 
@@ -4544,7 +4997,7 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
   const filteredTopups = DEMO_TOPUPS.filter((row) => {
     if (!dateInPeriod(row.date, period)) return false;
     if (topupStatus !== 'all' && row.status !== topupStatus) return false;
-    if (topupMethodFilter !== 'all' && row.method !== topupMethodFilter) return false;
+    if (topupMethods.length > 0 && !topupMethods.includes(row.method)) return false;
     const q = searchQuery.trim().toLowerCase();
     if (!q) return true;
     const method = row.method.toLowerCase().includes(q);
@@ -4601,15 +5054,17 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
   });
 
   const filteredExpiredBonuses = DEMO_EXPIRED_BONUSES.filter((row) => {
+    if (channels.length > 0 && !channels.includes(row.channel)) return false;
     if (!dateInPeriod(row.endsAt, period)) return false;
     if (!searchQuery.trim()) return true;
     const q = searchQuery.trim().toLowerCase();
     return (
       String(row.campaignId).includes(q.replace(/\s/g, '')) ||
-      (row.campaignName?.toLowerCase().includes(q) ?? false) ||
-      row.campaignType.toLowerCase().includes(q)
+      row.campaignName.toLowerCase().includes(q) ||
+      FINANCE_CHANNEL_LABEL[row.channel].toLowerCase().includes(q)
     );
   });
+  const expiredBonusTotal = filteredExpiredBonuses.reduce((sum, row) => sum + row.amountB, 0);
 
   const filteredBonuses = DEMO_BONUS_ACCRUALS.filter((row) => dateInPeriod(row.date, period));
 
@@ -4648,7 +5103,6 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
     const typed = next as FinanceChannel[];
     setChannels(typed);
     if (!typed.includes('media')) {
-      setMediaExpenseFilter('all');
       setMediaBillings([]);
     }
     setSources([]);
@@ -4676,11 +5130,7 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
       amountCaption: CONTRACT_BY_SOURCE[row.source]
         ? contractFullName(CONTRACT_BY_SOURCE[row.source])
         : row.source,
-      badge: row.mediaTag ? (
-        <span className="rounded-md bg-[#F2F2F7] px-1.5 py-0.5 text-[11px] text-gray-600">
-          {row.mediaTag === 'pause' ? 'Приостановка' : 'Фрод'}
-        </span>
-      ) : row.isCorrection ? (
+      badge: row.isCorrection ? (
         <span className="text-[11px] text-gray-400">Корректировка</span>
       ) : undefined,
       details: [
@@ -4688,7 +5138,6 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
         { label: 'ID кампании', value: <span className="tabular-nums">{row.campaignId}</span> },
         { label: 'Тип', value: row.campaignType },
         { label: 'Канал', value: FINANCE_CHANNEL_LABEL[row.channel] },
-        ...(row.mediaTag ? [{ label: 'Тип списания', value: MEDIA_EXPENSE_TAG_LABEL[row.mediaTag] }] : []),
         { label: 'Дата списания', value: row.debitDate },
         { label: 'Источник', value: <ExpenseSourceLabel source={row.source} /> },
         { label: 'Номер документа', value: <CopyDocumentNo value={row.documentNo} /> },
@@ -4739,15 +5188,14 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
               date: row.date,
               amount: failed ? 0 : row.amountRub,
               icon: <MobileOpIcon Icon={icon.Icon} circle={icon.circle} />,
-              title: 'Пополнение счёта',
-              subtitle: row.method,
-              amountLabel: `+${formatFinanceMoney(row.amountRub)}`,
-              amountTone: failed ? 'muted' : row.status === 'success' ? 'positive' : 'default',
-              badge: row.status === 'success' ? undefined : <TopupStatusBadge status={row.status} />,
+              title: row.method,
+              subtitle: row.time ? `${row.time} · ИНН ${row.inn}` : `ИНН ${row.inn}`,
+              amountLabel: formatTopupAmount(row.amountRub, row.status),
+              amountTone: failed || row.status === 'processing' || row.status === 'created' ? 'muted' : 'positive',
+              badge: <TopupStatusBadge status={row.status} />,
               details: [
-                { label: 'Дата оплаты', value: row.date },
+                { label: 'Источник', value: <TopupMethodLabel method={row.method} time={row.time} /> },
                 { label: 'Статус', value: <TopupStatusBadge status={row.status} /> },
-                { label: 'Способ оплаты', value: <TopupMethodLabel method={row.method} /> },
                 { label: 'ИНН плательщика', value: <span className="tabular-nums">{row.inn}</span> },
               ],
             } satisfies MobileOp;
@@ -4764,14 +5212,17 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
             date: row.endsAt,
             amount: row.amountB,
             icon: <MobileOpIcon Icon={Gift} circle="bg-[#F3E8FF] text-[#9A41FE]" />,
-            title: localizeDemoCampaignName(row.campaignName) ?? row.campaignType,
-            subtitle: `ID ${fmtRub(row.campaignId)}${row.campaignName ? ` · ${localizeCampaignType(row.campaignType)}` : ''}`,
+            title: localizeDemoCampaignName(row.campaignName),
+            subtitle: `ID ${row.campaignId} · ${FINANCE_CHANNEL_LABEL[row.channel]}${
+              row.expiredTime ? ` · ${row.expiredTime}` : ''
+            }`,
             amountLabel: `${fmtRub(row.amountB)} B`,
             details: [
-              { label: 'Конец действия', value: row.endsAt },
-              ...(row.campaignName ? [{ label: 'Кампания', value: row.campaignName }] : []),
-              { label: 'ID кампании', value: <span className="tabular-nums">{fmtRub(row.campaignId)}</span> },
-              { label: 'Тип', value: row.campaignType },
+              { label: 'Кампания', value: row.campaignName },
+              { label: 'ID кампании', value: <span className="tabular-nums">{row.campaignId}</span> },
+              { label: 'Канал', value: FINANCE_CHANNEL_LABEL[row.channel] },
+              { label: 'Дата истечения', value: row.endsAt },
+              ...(row.expiredTime ? [{ label: 'Время', value: row.expiredTime }] : []),
             ],
           })),
         };
@@ -4837,6 +5288,19 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
       };
     })();
 
+  const historyListEmpty = isBufferHistory
+    ? (bufferSubTab === 'accrued' ? filteredBufferAccruals : filteredBufferSpends).length === 0
+    : isPendingRefunds
+      ? filteredPendingRefunds.length === 0
+      : isTopups
+        ? filteredTopups.length === 0
+        : isExpiredBonuses
+          ? filteredExpiredBonuses.length === 0
+          : isCampaignTopups
+            ? filteredCampaignTopups.length === 0
+            : filteredRows.length === 0;
+  const showPeriodEmpty = period.kind !== 'all' && historyListEmpty;
+
   const mobileToolbar = (
     <div className="mt-3 space-y-3">
       <div className="relative w-full">
@@ -4884,32 +5348,13 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
             if (next === 'campaigns') setCampaignSubTab('expenses');
           }}
           className="shrink-0"
+          removable={false}
           options={historySectionOptions({
             campaigns: t('campaignCharges'),
-            account: t('account'),
+            account: t('accountTopups'),
             bonuses: t('expiredBonuses'),
           })}
         />
-        {isExpenses && showMediaExpenseFilter ? (
-          <FinanceDropdown
-            size="sm"
-            presentation="sheet"
-            sheetContainer={phoneScreenEl}
-            clearValue="all"
-            aria-label={t('mediaChargeType')}
-            value={mediaExpenseFilter}
-            onChange={(value) => {
-              setMediaExpenseFilter(value as 'all' | MediaExpenseTag);
-              resetPaging();
-            }}
-            className="shrink-0"
-            options={[
-              { value: 'all', label: t('chargeType') },
-              { value: 'pause', label: MEDIA_EXPENSE_TAG_LABEL.pause },
-              { value: 'fraud', label: MEDIA_EXPENSE_TAG_LABEL.fraud },
-            ]}
-          />
-        ) : null}
         {isPendingRefunds ? (
           <FinanceDropdown
             size="sm"
@@ -4941,26 +5386,38 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
                 }}
               />
             </div>
-            <FinanceDropdown
+            <FinanceMultiDropdown
               size="sm"
               presentation="sheet"
               sheetContainer={phoneScreenEl}
-              clearValue="all"
-              aria-label={t('paymentMethod')}
-              value={topupMethodFilter}
-              onChange={(value) => {
-                setTopupMethodFilter(value as 'all' | TopupMethod);
+              aria-label={t('source')}
+              placeholder={t('allSources')}
+              values={topupMethods}
+              onChange={(next) => {
+                setTopupMethods(next as TopupMethod[]);
                 resetPaging();
               }}
               className="shrink-0"
-              options={[
-                { value: 'all', label: t('paymentMethod') },
-                ...TOPUP_METHODS.map((method) => ({ value: method, label: method })),
-              ]}
+              options={TOPUP_METHODS.map((method) => ({ value: method, label: method }))}
             />
           </>
         ) : null}
-        {isExpenses || isCampaignTopups ? (
+        {isExpiredBonuses ? (
+          <FinanceMultiDropdown
+            size="sm"
+            presentation="sheet"
+            sheetContainer={phoneScreenEl}
+            aria-label={t('channel')}
+            placeholder={t('allChannels')}
+            values={channels}
+            onChange={changeChannels}
+            className="shrink-0"
+            options={channelOptions.map((item) => ({
+              value: item.id,
+              label: item.label,
+            }))}
+          />
+        ) : isExpenses || isCampaignTopups ? (
           <>
             <FinanceMultiDropdown
               size="sm"
@@ -5026,10 +5483,52 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
 
   const mobileContent = (
     <div className="mt-3 pb-3">
+      {period.kind === 'range' && !showPeriodEmpty ? (
+        <p className="mb-3 px-1 text-[15px] text-gray-600">
+          {isPendingRefunds ? (
+            <>
+              Сумма возвратных средств:{' '}
+              <span className="font-semibold tabular-nums text-gray-900">
+                {formatFinanceMoney(pendingRefundTotal)}
+              </span>
+            </>
+          ) : isTopups ? (
+            <>
+              Пополнено за период:{' '}
+              <span className="font-semibold tabular-nums text-gray-900">
+                {formatFinanceMoney(topupTotal)}
+              </span>
+            </>
+          ) : isCampaignTopups ? (
+            <>
+              Пополнено кампаний за период:{' '}
+              <span className="font-semibold tabular-nums text-gray-900">
+                {formatFinanceMoney(campaignTopupTotal)}
+              </span>
+            </>
+          ) : isExpiredBonuses ? (
+            <>
+              {formatFinancePeriodRangeNumeric(period)}:{' '}
+              <span className="font-semibold tabular-nums text-gray-900">
+                {fmtRub(expiredBonusTotal)} B
+              </span>
+            </>
+          ) : (
+            <>
+              {formatFinancePeriodRangeNumeric(period)}:{' '}
+              <span className="font-semibold tabular-nums text-gray-900">
+                {formatFinanceMoney(periodTotal)}
+              </span>
+            </>
+          )}
+        </p>
+      ) : null}
       <FinanceMobileOpsList
         ops={mobileView.ops}
         amountSuffix={mobileView.suffix}
         onOpen={setMobileOp}
+        periodEmpty={showPeriodEmpty}
+        onResetPeriod={resetFinancePeriod}
         emptyHint={
           isExpenses ? 'Ищите по номеру документа, а не по номеру УПД' : undefined
         }
@@ -5128,7 +5627,7 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
         className={
           mobile
             ? 'flex flex-col gap-4'
-            : 'flex min-h-0 flex-1 flex-col gap-6 lg:flex-row lg:items-stretch lg:gap-6'
+            : 'flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:items-stretch lg:gap-3'
         }
       >
         <aside
@@ -5158,11 +5657,11 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
               : 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white p-1'
           }
         >
-          <div className={mobile ? 'px-0 pt-0' : 'shrink-0 px-4 pt-4 sm:px-7 sm:pt-5'}>
+          <div className={mobile ? 'px-0 pt-0' : 'shrink-0 px-3 pt-4'}>
             <div className="flex min-w-0 items-center gap-2">
               <h1
-                className={`mb-0 font-bold leading-tight tracking-tight text-gray-900 ${
-                  mobile ? 'text-[22px]' : 'text-[28px]'
+                className={`mb-0 font-bold leading-7 tracking-[0.4px] text-gray-900 ${
+                  mobile ? 'text-[22px]' : 'text-[22.4px]'
                 }`}
               >
                 {t('operationsHistory')}
@@ -5182,103 +5681,91 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
             </>
           ) : mainTab === 'my_money' ? (
             <div className="flex min-h-0 flex-1 flex-col">
-              <div className="mt-3 flex min-w-0 shrink-0 flex-wrap items-center gap-3 border-b border-gray-200 px-4 pb-4 sm:px-7">
-                <div className="relative w-[16rem] shrink-0">
-                  <Search
-                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
-                    aria-hidden
-                  />
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value);
-                      setVisibleExpenseCount(EXPENSE_PAGE_SIZE);
-                      setVisibleTopupCount(EXPENSE_PAGE_SIZE);
-                    }}
-                    placeholder={t('search')}
-                    aria-label={t('search')}
-                    className={RITM_SEARCH_FIELD_CLASS}
-                  />
-                </div>
-                <div className="shrink-0">
-                  <FinancePeriodPicker value={period} onChange={setFinancePeriod} />
-                </div>
-                <FinanceDropdown
-                  aria-label={t('historyType')}
-                  value={historySection}
-                  onChange={(value) => {
-                    setHistorySection(value as 'campaigns' | 'account' | 'balance' | 'bonuses');
-                    setSources([]);
-                    setVisibleExpenseCount(EXPENSE_PAGE_SIZE);
-                    setVisibleTopupCount(EXPENSE_PAGE_SIZE);
-                    if (value === 'campaigns') setCampaignSubTab('expenses');
-                    if (value === 'balance') setBufferSubTab('accrued');
-                  }}
-                  className="shrink-0"
-                  options={historySectionOptions({
-                    campaigns: t('campaignCharges'),
-                    account: t('account'),
-                    bonuses: t('bonusReturns'),
-                  })}
-                />
-                {isExpenses && showMediaExpenseFilter ? (
-                  <FinanceDropdown
-                    aria-label={t('mediaChargeType')}
-                    value={mediaExpenseFilter}
-                    clearValue="all"
-                    onChange={(value) => {
-                      setMediaExpenseFilter(value as 'all' | MediaExpenseTag);
-                      setVisibleExpenseCount(EXPENSE_PAGE_SIZE);
-                    }}
-                    className="shrink-0"
-                    options={[
-                      { value: 'all', label: t('chargeType') },
-                      { value: 'pause', label: MEDIA_EXPENSE_TAG_LABEL.pause },
-                      { value: 'fraud', label: MEDIA_EXPENSE_TAG_LABEL.fraud },
-                    ]}
-                  />
-                ) : null}
-                {isPendingRefunds ? (
-                  <FinanceDropdown
-                    aria-label={t('refundType')}
-                    value={refundFundsFilter}
-                    onChange={(value) => setRefundFundsFilter(value as 'all' | PendingRefundFunds)}
-                    className="shrink-0"
-                    options={[
-                      { value: 'all', label: t('refundType') },
-                      { value: 'balance', label: PENDING_REFUND_FUNDS_LABEL.balance },
-                      { value: 'bonuses', label: PENDING_REFUND_FUNDS_LABEL.bonuses },
-                    ]}
-                  />
-                ) : isTopups ? (
-                  <>
-                    <div className="shrink-0">
-                      <TopupStatusFilter
-                        value={topupStatus}
-                        onChange={(value) => {
-                          setTopupStatus(value);
-                          setVisibleTopupCount(EXPENSE_PAGE_SIZE);
-                        }}
-                      />
-                    </div>
-                    <FinanceDropdown
-                      aria-label={t('paymentMethod')}
-                      value={topupMethodFilter}
-                      onChange={(value) => {
-                        setTopupMethodFilter(value as 'all' | TopupMethod);
+              {/* Figma 22:14820 «Все фильтры» — layout 1:1 */}
+              <div className="mt-3 flex min-w-0 shrink-0 flex-wrap content-center items-center gap-2 border-b border-[#F0F0F2] p-3">
+                <div className="relative flex w-full min-w-0 max-w-[568px] shrink-0 items-center gap-2 sm:w-[568px]">
+                  <div className="relative min-w-0 flex-1">
+                    <span className="pointer-events-none absolute left-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center text-gray-900">
+                      <RitmIconSearch className="h-4 w-4" />
+                    </span>
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        setVisibleExpenseCount(EXPENSE_PAGE_SIZE);
                         setVisibleTopupCount(EXPENSE_PAGE_SIZE);
                       }}
+                      placeholder={t('search')}
+                      aria-label={t('search')}
+                      className={RITM_SEARCH_FIELD_CLASS}
+                    />
+                  </div>
+                  <div className="w-[250px] min-w-[220px] shrink-0">
+                    <FinancePeriodPicker
+                      value={period}
+                      onChange={setFinancePeriod}
+                      appearance="field"
+                    />
+                  </div>
+                </div>
+                <div className="flex min-w-0 flex-wrap items-center gap-2 sm:min-w-[700px]">
+                  <FinanceDropdown
+                    aria-label={t('historyType')}
+                    value={historySection}
+                    removable={false}
+                    onChange={(value) => {
+                      setHistorySection(value as 'campaigns' | 'account' | 'balance' | 'bonuses');
+                      setSources([]);
+                      setVisibleExpenseCount(EXPENSE_PAGE_SIZE);
+                      setVisibleTopupCount(EXPENSE_PAGE_SIZE);
+                      if (value === 'campaigns') setCampaignSubTab('expenses');
+                      if (value === 'balance') setBufferSubTab('accrued');
+                    }}
+                    className="shrink-0"
+                    options={historySectionOptions({
+                      campaigns: t('campaignCharges'),
+                      account: t('accountTopups'),
+                      bonuses: t('expiredBonuses'),
+                    })}
+                  />
+                  {isPendingRefunds ? (
+                    <FinanceDropdown
+                      aria-label={t('refundType')}
+                      value={refundFundsFilter}
+                      onChange={(value) => setRefundFundsFilter(value as 'all' | PendingRefundFunds)}
                       className="shrink-0"
                       options={[
-                        { value: 'all', label: t('paymentMethod') },
-                        ...TOPUP_METHODS.map((method) => ({ value: method, label: method })),
+                        { value: 'all', label: t('refundType') },
+                        { value: 'balance', label: PENDING_REFUND_FUNDS_LABEL.balance },
+                        { value: 'bonuses', label: PENDING_REFUND_FUNDS_LABEL.bonuses },
                       ]}
                     />
-                  </>
-                ) : null}
-                {isExpenses || isCampaignTopups ? (
-                  <>
+                  ) : isTopups ? (
+                    <>
+                      <div className="shrink-0">
+                        <TopupStatusFilter
+                          value={topupStatus}
+                          onChange={(value) => {
+                            setTopupStatus(value);
+                            setVisibleTopupCount(EXPENSE_PAGE_SIZE);
+                          }}
+                        />
+                      </div>
+                      <FinanceMultiDropdown
+                        aria-label={t('source')}
+                        placeholder={t('allSources')}
+                        values={topupMethods}
+                        onChange={(next) => {
+                          setTopupMethods(next as TopupMethod[]);
+                          setVisibleTopupCount(EXPENSE_PAGE_SIZE);
+                        }}
+                        className="shrink-0"
+                        options={TOPUP_METHODS.map((method) => ({ value: method, label: method }))}
+                      />
+                    </>
+                  ) : null}
+                  {isExpiredBonuses ? (
                     <FinanceMultiDropdown
                       aria-label={t('channel')}
                       placeholder={t('allChannels')}
@@ -5290,53 +5777,69 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
                         label: item.label,
                       }))}
                     />
-                    <FinanceMultiDropdown
-                      aria-label={isCampaignTopups ? t('source') : t('chargeSource')}
-                      placeholder={t('allSources')}
-                      values={sources}
-                      onChange={(next) => {
-                        setSources(next);
-                        setVisibleExpenseCount(EXPENSE_PAGE_SIZE);
-                      }}
-                      className="shrink-0"
-                      options={(isCampaignTopups ? [...EXPENSE_SOURCES] : expenseSourceOptions).map(
-                        (source) => ({
-                          value: source,
-                          label: expenseSourceOptionLabel(source),
-                        }),
-                      )}
-                    />
-                  </>
-                ) : isBufferHistory ? (
-                  <div
-                    className="inline-flex h-8 w-fit shrink-0 items-center gap-0.5 rounded-lg bg-white p-0.5"
-                    role="tablist"
-                    aria-label="Операции баланса"
-                  >
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={bufferSubTab === 'accrued'}
-                      className={bufferSubTabClass(bufferSubTab === 'accrued')}
-                      onClick={() => setBufferSubTab('accrued')}
+                  ) : isExpenses || isCampaignTopups ? (
+                    <>
+                      <FinanceMultiDropdown
+                        aria-label={t('channel')}
+                        placeholder={t('allChannels')}
+                        values={channels}
+                        onChange={changeChannels}
+                        className="shrink-0"
+                        options={channelOptions.map((item) => ({
+                          value: item.id,
+                          label: item.label,
+                        }))}
+                      />
+                      <FinanceMultiDropdown
+                        aria-label={isCampaignTopups ? t('source') : t('chargeSource')}
+                        placeholder={t('allSources')}
+                        values={sources}
+                        onChange={(next) => {
+                          setSources(next);
+                          setVisibleExpenseCount(EXPENSE_PAGE_SIZE);
+                        }}
+                        className="shrink-0"
+                        options={(isCampaignTopups ? [...EXPENSE_SOURCES] : expenseSourceOptions).map(
+                          (source) => ({
+                            value: source,
+                            label: expenseSourceOptionLabel(source),
+                          }),
+                        )}
+                      />
+                    </>
+                  ) : isBufferHistory ? (
+                    <div
+                      className="inline-flex h-8 w-fit shrink-0 items-center gap-0.5 rounded-lg bg-white p-0.5"
+                      role="tablist"
+                      aria-label="Операции баланса"
                     >
-                      {t('accruals')}
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={bufferSubTab === 'spent'}
-                      className={bufferSubTabClass(bufferSubTab === 'spent')}
-                      onClick={() => setBufferSubTab('spent')}
-                    >
-                      {t('charges')}
-                    </button>
-                  </div>
-                ) : null}
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={bufferSubTab === 'accrued'}
+                        className={bufferSubTabClass(bufferSubTab === 'accrued')}
+                        onClick={() => setBufferSubTab('accrued')}
+                      >
+                        {t('accruals')}
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={bufferSubTab === 'spent'}
+                        className={bufferSubTabClass(bufferSubTab === 'spent')}
+                        onClick={() => setBufferSubTab('spent')}
+                      >
+                        {t('charges')}
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
               </div>
 
               <div ref={tableScrollRefCb} className={FINANCE_TABLE_SCROLL_CLASS}>
-              {isBufferHistory ? (
+              {showPeriodEmpty ? (
+                <FinancePeriodEmptyState onReset={resetFinancePeriod} />
+              ) : isBufferHistory ? (
                 <>
               <div>
                 {bufferSubTab === 'accrued' ? (
@@ -5447,7 +5950,7 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
                 </>
               ) : (
                 <>
-              {period.kind === 'range' && !isExpiredBonuses ? (
+              {period.kind === 'range' ? (
                 <p className="pt-4 text-lg text-gray-600">
                   {isPendingRefunds ? (
                     <>
@@ -5470,13 +5973,16 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
                         {formatFinanceMoney(campaignTopupTotal)}
                       </span>
                     </>
+                  ) : isExpiredBonuses ? (
+                    <>
+                      {formatFinancePeriodRangeNumeric(period)}:{' '}
+                      <span className="font-semibold tabular-nums text-gray-900">
+                        {fmtRub(expiredBonusTotal)} B
+                      </span>
+                    </>
                   ) : (
                     <>
-                      {formatFinanceDay(period.from)}
-                      {startOfDay(period.from).getTime() !== startOfDay(period.to).getTime()
-                        ? ` - ${formatFinanceDay(period.to)}`
-                        : ''}
-                      :{' '}
+                      {formatFinancePeriodRangeNumeric(period)}:{' '}
                       <span className="font-semibold tabular-nums text-gray-900">
                         {formatFinanceMoney(periodTotal)}
                       </span>
@@ -5544,20 +6050,18 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
                     </tbody>
                   </table>
                 ) : isTopups ? (
-                  <table className="w-full min-w-[760px] border-separate border-spacing-0 text-left text-sm">
+                  <table className="w-full min-w-[640px] border-separate border-spacing-0 text-left text-sm">
                     <thead className={FINANCE_TABLE_STICKY_HEAD_CLASS}>
                       <tr className={FINANCE_TABLE_HEAD_ROW_CLASS}>
-                        <th className="px-3 py-2 text-sm font-medium">{t('paymentDate')}</th>
-                        <th className="px-3 py-2 text-right text-sm font-medium">{`${t('amount')}, ${getFinanceCurrencySymbol()}`}</th>
-                        <th className="px-3 py-2 text-sm font-medium">{t('status')}</th>
-                        <th className="px-3 py-2 text-sm font-medium">{t('paymentMethod')}</th>
-                        <th className="px-3 py-2 text-sm font-medium">{t('payerInn')}</th>
+                        <th className="max-w-[200px] px-3 py-2 text-sm font-medium tracking-[0.3px]">{t('source')}</th>
+                        <th className="max-w-[200px] px-3 py-2 text-right text-sm font-medium tracking-[0.3px]">{t('amount')}</th>
+                        <th className="px-3 py-2 text-sm font-medium tracking-[0.3px]">{t('payerInn')}</th>
                       </tr>
                     </thead>
                     <tbody className={FINANCE_TABLE_BODY_CLASS}>
                       {visibleTopups.length === 0 ? (
                         <tr>
-                          <td colSpan={5} className="px-4 py-8 text-center text-sm text-gray-500">
+                          <td colSpan={3} className="px-4 py-8 text-center text-sm text-gray-500">
                             {t('nothingFound')}
                           </td>
                         </tr>
@@ -5566,80 +6070,98 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
                           rows={visibleTopups}
                           sourceRows={filteredTopups}
                           period={period}
-                          colSpan={5}
+                          colSpan={3}
                           amountSuffix={getFinanceCurrencySymbol()}
                           getDate={(row) => row.date}
-                          getAmount={(row) => row.amountRub}
+                          getAmount={(row) => (row.status === 'failed' ? 0 : row.amountRub)}
                           rowKey={(row) => row.id}
-                          renderRow={(row) => (
+                          renderRow={(row) => {
+                            const amountMuted =
+                              row.status === 'processing' ||
+                              row.status === 'created' ||
+                              row.status === 'failed';
+                            return (
                           <tr>
-                            <td className="whitespace-nowrap px-4 py-2 tabular-nums text-gray-900">
-                              {row.date}
+                            <td className="max-w-[200px] px-3 py-1.5 text-gray-900">
+                              <TopupMethodLabel method={row.method} time={row.time} />
                             </td>
-                            <td className="whitespace-nowrap px-4 py-2 text-right tabular-nums text-gray-900">
-                              {formatFinanceMoney(row.amountRub)}
+                            <td className="max-w-[200px] px-3 py-1.5 text-right">
+                              <div className="inline-flex flex-col items-end gap-0.5 pt-0.5">
+                                <span
+                                  className={`text-sm tracking-[0.3px] tabular-nums ${
+                                    amountMuted
+                                      ? row.status === 'failed'
+                                        ? 'text-[#63616C] line-through'
+                                        : 'text-[#63616C]'
+                                      : 'text-gray-900'
+                                  }`}
+                                >
+                                  {formatTopupAmount(row.amountRub, row.status)}
+                                </span>
+                                <TopupStatusBadge status={row.status} />
+                              </div>
                             </td>
-                            <td className="whitespace-nowrap px-4 py-2">
-                              <TopupStatusBadge status={row.status} />
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-2 text-gray-900">
-                              <TopupMethodLabel method={row.method} />
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-2 tabular-nums text-gray-900">
+                            <td className="px-3 py-1.5 text-sm tracking-[0.3px] tabular-nums text-gray-900">
                               {row.inn}
                             </td>
                           </tr>
-                          )}
+                            );
+                          }}
                         />
                       )}
                     </tbody>
                   </table>
                 ) : isExpiredBonuses ? (
-                  <table className="w-full min-w-[760px] border-separate border-spacing-0 text-left text-sm">
+                  <table className="w-full min-w-[520px] border-separate border-spacing-0 text-left text-sm">
                     <thead className={FINANCE_TABLE_STICKY_HEAD_CLASS}>
                       <tr className={FINANCE_TABLE_HEAD_ROW_CLASS}>
-                        <th className="whitespace-nowrap px-3 py-2 text-sm font-medium">{t('endsAt')}</th>
-                        <th className="whitespace-nowrap px-3 py-2 text-right text-sm font-medium">{t('amount')} B</th>
-                        <th className="whitespace-nowrap px-3 py-2 text-sm font-medium">{t('campaignId')}</th>
-                        <th className="min-w-[220px] px-3 py-2 text-sm font-medium">{t('campaignNameType')}</th>
+                        <th className="min-w-[280px] px-3 py-2 text-sm font-medium tracking-[0.3px]">
+                          {t('campaign')}
+                        </th>
+                        <th className="whitespace-nowrap px-3 py-2 text-right text-sm font-medium tracking-[0.3px]">
+                          {t('amount')}
+                        </th>
                       </tr>
                     </thead>
                     <tbody className={FINANCE_TABLE_BODY_CLASS}>
                       {filteredExpiredBonuses.length === 0 ? (
                         <tr>
-                          <td colSpan={4} className="px-4 py-8 text-center text-sm text-gray-500">
+                          <td colSpan={2} className="px-4 py-8 text-center text-sm text-gray-500">
                             {t('nothingFound')}
                           </td>
                         </tr>
                       ) : (
-                        filteredExpiredBonuses.map((row) => (
-                          <tr key={row.id}>
-                            <td className="whitespace-nowrap px-4 py-2 tabular-nums text-gray-900">
-                              {row.endsAt}
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-2 text-right tabular-nums text-gray-900">
-                              {fmtRub(row.amountB)}
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-2 tabular-nums text-gray-900">
-                              {fmtRub(row.campaignId)}
-                            </td>
-                            <td className="px-4 py-2">
-                              {row.campaignName ? (
+                        <FinanceMonthGroups
+                          rows={filteredExpiredBonuses}
+                          sourceRows={filteredExpiredBonuses}
+                          period={period}
+                          colSpan={2}
+                          amountSuffix="B"
+                          groupMonths
+                          getDate={(row) => row.endsAt}
+                          getAmount={(row) => row.amountB}
+                          rowKey={(row) => row.id}
+                          renderRow={(row) => (
+                            <tr>
+                              <td className="max-w-[800px] px-3 py-1.5">
                                 <button
                                   type="button"
-                                  className="text-left text-sm font-medium text-gray-900 hover:underline"
+                                  className="max-w-full truncate text-left text-sm tracking-[0.3px] text-[#3B82F6] hover:underline"
                                 >
                                   {localizeDemoCampaignName(row.campaignName)}
                                 </button>
-                              ) : null}
-                              <p
-                                className={`${row.campaignName ? 'mt-1' : ''} text-xs leading-snug text-gray-500`}
-                              >
-                                {localizeCampaignType(row.campaignType)}
-                              </p>
-                            </td>
-                          </tr>
-                        ))
+                                <ExpenseCampaignMeta
+                                  campaignId={row.campaignId}
+                                  channel={row.channel}
+                                  debitTime={row.expiredTime}
+                                />
+                              </td>
+                              <td className="whitespace-nowrap px-3 py-1.5 text-right text-sm tracking-[0.3px] tabular-nums text-gray-900">
+                                {fmtRub(row.amountB)} B
+                              </td>
+                            </tr>
+                          )}
+                        />
                       )}
                     </tbody>
                   </table>
@@ -5704,11 +6226,11 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
                   <table className="w-full min-w-[860px] border-separate border-spacing-0 text-left text-sm">
                     <thead className={FINANCE_TABLE_STICKY_HEAD_CLASS}>
                       <tr className={FINANCE_TABLE_HEAD_ROW_CLASS}>
-                        <th className="whitespace-nowrap px-3 py-2 text-sm font-medium">{t('campaignId')}</th>
-                        <th className="min-w-[220px] px-3 py-2 text-sm font-medium">{t('campaignNameType')}</th>
-                        <th className="whitespace-nowrap px-3 py-2 text-sm font-medium">{t('chargeSource')}</th>
-                        <th className="whitespace-nowrap px-3 py-2 text-right text-sm font-medium">{`${t('amount')}, ${getFinanceCurrencySymbol()}`}</th>
-                        <th className="whitespace-nowrap px-3 py-2 text-sm font-medium">{t('documentNo')}</th>
+                        <th className="whitespace-nowrap px-3 py-2 text-sm font-medium tracking-[0.3px]">{t('campaignId')}</th>
+                        <th className="min-w-[220px] px-3 py-2 text-sm font-medium tracking-[0.3px]">{t('campaignNameType')}</th>
+                        <th className="whitespace-nowrap px-3 py-2 text-sm font-medium tracking-[0.3px]">{t('source')}</th>
+                        <th className="whitespace-nowrap px-3 py-2 text-right text-sm font-medium tracking-[0.3px]">{t('amount')}</th>
+                        <th className="whitespace-nowrap px-3 py-2 text-sm font-medium tracking-[0.3px]">{t('documentNo')}</th>
                       </tr>
                     </thead>
                     <tbody className={FINANCE_TABLE_BODY_CLASS}>
@@ -5736,21 +6258,21 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
                           <td className="whitespace-nowrap px-4 py-2 tabular-nums text-gray-900">
                             {row.campaignId}
                           </td>
-                          <td className="px-4 py-2">
+                          <td className="px-3 py-1.5">
                             <button
                               type="button"
-                              className="max-w-[280px] truncate text-left text-sm font-medium text-gray-900 hover:underline"
+                              className="max-w-[280px] truncate text-left text-sm tracking-[0.3px] text-[#3B82F6] hover:underline"
                               title={localizeDemoCampaignName(row.campaignName)}
                             >
                               {localizeDemoCampaignName(row.campaignName)}
                             </button>
-                            <p className="mb-0 mt-0.5 text-xs leading-snug text-gray-500">{localizeCampaignType(row.campaignType)}</p>
+                            <p className="mb-0 mt-0.5 text-[11.2px] leading-4 tracking-[0.2px] text-[#63616C]">{localizeCampaignType(row.campaignType)}</p>
                           </td>
-                          <td className="whitespace-nowrap px-4 py-2 text-gray-900">
+                          <td className="whitespace-nowrap px-3 py-1.5 text-gray-900">
                             <ExpenseSourceLabel source={row.source} />
                           </td>
-                          <td className="whitespace-nowrap px-4 py-2 text-right text-gray-900">
-                            <span className="tabular-nums">{formatFinanceMoney(row.amountRub)}</span>
+                          <td className="whitespace-nowrap px-3 py-1.5 text-right text-gray-900">
+                            <span className="tabular-nums tracking-[0.3px]">{formatExpenseChargeMoney(row.amountRub)}</span>
                             {row.isCorrection ? (
                               <span className="mt-1 flex items-center gap-1 text-xs text-gray-400">
                                 Корректировка
@@ -5776,10 +6298,10 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
                   <table className="w-full min-w-[720px] border-separate border-spacing-0 text-left text-sm">
                     <thead className={FINANCE_TABLE_STICKY_HEAD_CLASS}>
                       <tr className={FINANCE_TABLE_HEAD_ROW_CLASS}>
-                        <th className="min-w-[200px] px-3 py-2 text-sm font-medium">{t('campaign')}</th>
-                        <th className="whitespace-nowrap px-3 py-2 text-sm font-medium">{t('chargeSource')}</th>
-                        <th className="whitespace-nowrap px-3 py-2 text-right text-sm font-medium">{t('amount')}</th>
-                        <th className="whitespace-nowrap px-3 py-2 text-sm font-medium">{t('documentNo')}</th>
+                        <th className="min-w-[200px] px-3 py-2 text-sm font-medium tracking-[0.3px]">{t('campaign')}</th>
+                        <th className="max-w-[160px] whitespace-nowrap px-3 py-2 text-sm font-medium tracking-[0.3px]">{t('source')}</th>
+                        <th className="max-w-[200px] whitespace-nowrap px-3 py-2 text-right text-sm font-medium tracking-[0.3px]">{t('amount')}</th>
+                        <th className="whitespace-nowrap px-3 py-2 text-sm font-medium tracking-[0.3px]">{t('documentNo')}</th>
                       </tr>
                     </thead>
                     <tbody className={FINANCE_TABLE_BODY_CLASS}>
@@ -5804,33 +6326,26 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
                           rowKey={(row) => row.id ?? `${row.campaignId}-${row.documentNo}`}
                           renderRow={(row) => (
                         <tr>
-                          <td className="px-4 py-2">
+                          <td className="px-3 py-1.5">
                             <button
                               type="button"
-                              className="text-left text-sm font-medium text-gray-900 hover:underline"
+                              className="max-w-full truncate text-left text-sm tracking-[0.3px] text-[#3B82F6] hover:underline"
                             >
                               {localizeDemoCampaignName(row.campaignName)}
                             </button>
-                            <p className="mb-0 mt-0.5 text-xs leading-snug text-gray-500">
-                              <span className="tabular-nums">{row.campaignId}</span>
-                              {' · '}
-                              {FINANCE_CHANNEL_LABEL[row.channel]}
-                            </p>
-                            {row.mediaTag ? (
-                              <span
-                                className={`mt-1.5 inline-flex rounded-md px-2 py-0.5 text-xs font-medium ${MEDIA_EXPENSE_TAG_TONE[row.mediaTag]}`}
-                              >
-                                {MEDIA_EXPENSE_TAG_LABEL[row.mediaTag]}
-                              </span>
-                            ) : null}
+                            <ExpenseCampaignMeta
+                              campaignId={row.campaignId}
+                              channel={row.channel}
+                              debitTime={row.debitTime}
+                            />
                           </td>
-                          <td className="whitespace-nowrap px-4 py-2 text-gray-900">
+                          <td className="max-w-[160px] whitespace-nowrap px-3 py-1.5 text-gray-900">
                             <ExpenseSourceLabel source={row.source} />
                           </td>
-                          <td className="whitespace-nowrap px-4 py-2 text-right tabular-nums text-gray-900">
-                            {formatFinanceMoney(row.amountRub)}
+                          <td className="max-w-[200px] whitespace-nowrap px-3 py-1.5 text-right text-sm tracking-[0.3px] tabular-nums text-gray-900">
+                            {formatExpenseChargeMoney(row.amountRub)}
                           </td>
-                          <td className="whitespace-nowrap px-4 py-2 tabular-nums text-gray-900">
+                          <td className="whitespace-nowrap px-3 py-1.5 tabular-nums text-gray-900">
                             <CopyDocumentNo value={row.documentNo} />
                           </td>
                         </tr>
@@ -5873,48 +6388,52 @@ const FinancePage: React.FC<{ hideDemoControls?: boolean }> = ({
                     : FINANCE_TABLE_SCROLL_CLASS
                 }
               >
-                <div>
-                  <table className="w-full min-w-[640px] border-separate border-spacing-0 text-left text-sm">
-                    <thead className={mobile ? undefined : FINANCE_TABLE_STICKY_HEAD_CLASS}>
-                      <tr className={FINANCE_TABLE_HEAD_ROW_CLASS}>
-                        <th className="whitespace-nowrap px-3 py-2 text-sm font-medium">{t('dateAccrual')}</th>
-                        <th className="min-w-[220px] px-3 py-2 text-sm font-medium">{t('source')}</th>
-                        <th className="whitespace-nowrap px-3 py-2 text-right text-sm font-medium">{t('amount')} B</th>
-                        <th className="whitespace-nowrap px-3 py-2 text-sm font-medium">{t('type')}</th>
-                        <th className="whitespace-nowrap px-3 py-2 text-sm font-medium">{t('burnsUntil')}</th>
-                      </tr>
-                    </thead>
-                    <tbody className={FINANCE_TABLE_BODY_CLASS}>
-                      <FinanceMonthGroups
-                        rows={filteredBonuses}
-                        sourceRows={filteredBonuses}
-                        period={period}
-                        colSpan={5}
-                        amountSuffix="B"
-                        getDate={(row) => row.date}
-                        getAmount={(row) => row.amountB}
-                        rowKey={(row) => row.id}
-                        renderRow={(row) => (
-                        <tr>
-                          <td className="whitespace-nowrap px-4 py-2 tabular-nums text-gray-900">
-                            {row.date}
-                          </td>
-                          <td className="px-4 py-2 text-gray-900">{row.source}</td>
-                          <td className="whitespace-nowrap px-4 py-2 text-right font-semibold tabular-nums text-gray-900">
-                            {fmtRub(row.amountB)}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-2 text-gray-900">
-                            {row.kind === 'permanent' ? 'Несгораемые' : 'Сгораемые'}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-2 tabular-nums text-gray-500">
-                            {row.expiresAt ?? '—'}
-                          </td>
+                {period.kind !== 'all' && filteredBonuses.length === 0 ? (
+                  <FinancePeriodEmptyState onReset={resetFinancePeriod} />
+                ) : (
+                  <div>
+                    <table className="w-full min-w-[640px] border-separate border-spacing-0 text-left text-sm">
+                      <thead className={mobile ? undefined : FINANCE_TABLE_STICKY_HEAD_CLASS}>
+                        <tr className={FINANCE_TABLE_HEAD_ROW_CLASS}>
+                          <th className="whitespace-nowrap px-3 py-2 text-sm font-medium">{t('dateAccrual')}</th>
+                          <th className="min-w-[220px] px-3 py-2 text-sm font-medium">{t('source')}</th>
+                          <th className="whitespace-nowrap px-3 py-2 text-right text-sm font-medium">{t('amount')} B</th>
+                          <th className="whitespace-nowrap px-3 py-2 text-sm font-medium">{t('type')}</th>
+                          <th className="whitespace-nowrap px-3 py-2 text-sm font-medium">{t('burnsUntil')}</th>
                         </tr>
-                        )}
-                      />
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className={FINANCE_TABLE_BODY_CLASS}>
+                        <FinanceMonthGroups
+                          rows={filteredBonuses}
+                          sourceRows={filteredBonuses}
+                          period={period}
+                          colSpan={5}
+                          amountSuffix="B"
+                          getDate={(row) => row.date}
+                          getAmount={(row) => row.amountB}
+                          rowKey={(row) => row.id}
+                          renderRow={(row) => (
+                          <tr>
+                            <td className="whitespace-nowrap px-4 py-2 tabular-nums text-gray-900">
+                              {row.date}
+                            </td>
+                            <td className="px-4 py-2 text-gray-900">{row.source}</td>
+                            <td className="whitespace-nowrap px-4 py-2 text-right font-semibold tabular-nums text-gray-900">
+                              {fmtRub(row.amountB)}
+                            </td>
+                            <td className="whitespace-nowrap px-4 py-2 text-gray-900">
+                              {row.kind === 'permanent' ? 'Несгораемые' : 'Сгораемые'}
+                            </td>
+                            <td className="whitespace-nowrap px-4 py-2 tabular-nums text-gray-500">
+                              {row.expiresAt ?? '—'}
+                            </td>
+                          </tr>
+                          )}
+                        />
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             </>
           )}

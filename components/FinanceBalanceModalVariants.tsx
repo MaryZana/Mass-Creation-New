@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useFinanceLocale } from './FinanceLocaleContext';
 import {
   formatFinanceMoney,
   formatFinanceNumber,
+  financeWeekdayLabels,
   financeWeekdayLongLabels,
   tFinance,
 } from './financeI18n';
@@ -16,6 +17,7 @@ import {
   InfoCircleFill,
   Wallet,
 } from './Icons';
+import { FinanceFloatingTip } from './FinanceFloatingTip';
 import {
   FINANCE_BALANCE_WEEK_DAYS,
   buildFinanceBalanceSimView,
@@ -121,13 +123,26 @@ export function financeBalanceCardTone(id: FinanceBalanceCardToneId): FinanceBal
 
 function CampaignBalanceInformer() {
   const [tipOpen, setTipOpen] = useState(false);
+  const tipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
+  const show = () => {
+    if (tipTimer.current) clearTimeout(tipTimer.current);
+    setTipOpen(true);
+  };
+  const hideSoon = () => {
+    if (tipTimer.current) clearTimeout(tipTimer.current);
+    tipTimer.current = setTimeout(() => setTipOpen(false), 120);
+  };
+  useEffect(
+    () => () => {
+      if (tipTimer.current) clearTimeout(tipTimer.current);
+    },
+    [],
+  );
   return (
-    <span
-      className="relative inline-flex"
-      onMouseEnter={() => setTipOpen(true)}
-      onMouseLeave={() => setTipOpen(false)}
-    >
+    <span className="relative inline-flex" onMouseEnter={show} onMouseLeave={hideSoon}>
       <button
+        ref={setAnchorEl}
         type="button"
         className="inline-flex items-center justify-center text-gray-400 transition-colors hover:text-gray-600"
         aria-label="Что такое баланс в кампаниях"
@@ -138,21 +153,19 @@ function CampaignBalanceInformer() {
       >
         <InfoCircleFill className="h-3.5 w-3.5" />
       </button>
-      {tipOpen ? (
-        <div className="absolute left-0 top-full z-50 pt-1.5">
-          <div className="relative w-[15rem] rounded-xl bg-gray-900 px-3 py-2.5 text-left text-xs font-normal leading-snug text-white shadow-lg">
-            <span
-              className="absolute bottom-full left-3 border-x-[7px] border-b-[8px] border-x-transparent border-b-gray-900"
-              aria-hidden
-            />
-            <p className="mb-0">
-              Часть денег из баланса прошлых недель уже лежит на разных кампаниях. В день начисления мы их
-              учитываем. Если к этому дню кампании уже завершены — вычет почти или полностью пропадёт, и придёт
-              больше.
-            </p>
-          </div>
-        </div>
-      ) : null}
+      <FinanceFloatingTip
+        open={tipOpen}
+        anchorEl={anchorEl}
+        widthClass="w-[15rem]"
+        onMouseEnter={show}
+        onMouseLeave={hideSoon}
+      >
+        <p className="mb-0">
+          Часть денег из баланса прошлых недель уже лежит на разных кампаниях. В день начисления мы их
+          учитываем. Если к этому дню кампании уже завершены — вычет почти или полностью пропадёт, и придёт
+          больше.
+        </p>
+      </FinanceFloatingTip>
     </span>
   );
 }
@@ -257,6 +270,10 @@ const fmtRub = (n: number) => formatFinanceNumber(n);
 const TUESDAY = 1;
 const THURSDAY = 3;
 const DAY_NAMES = () => financeWeekdayLongLabels();
+const DAY_NAMES_SHORT = () =>
+  financeWeekdayLabels().map((label) =>
+    label ? `${label.charAt(0).toLocaleUpperCase('ru-RU')}${label.slice(1)}` : label,
+  );
 
 function daysWord(n: number) {
   const mod10 = n % 10;
@@ -1065,7 +1082,7 @@ function FeedVariant({
 }: Omit<Props, 'variant'>) {
   const { t, locale } = useFinanceLocale();
   void locale;
-  const gap = compact ? 'mt-4' : 'mt-6';
+  const gap = compact ? 'mt-2' : 'mt-6';
   const d = useDerived(view, weekdayIndex);
   const [calcOpen, setCalcOpen] = useState(false);
   const [spendOpen, setSpendOpen] = useState(false);
@@ -1484,11 +1501,11 @@ function FeedVariant({
         </div>
       ) : (
       <div className={compact ? 'flex flex-col' : undefined}>
-      <div className={`${compact ? 'rounded-xl px-4 py-3' : 'mt-6 rounded-2xl p-5'} ${tone.shell}`}>
+      <div className={`${compact ? 'rounded-xl p-3' : 'mt-6 rounded-2xl p-5'} ${tone.shell}`}>
         {cardLabel ? (
           <div className="flex items-center gap-2">
             <div className="min-w-0 flex-1">{cardLabel}</div>
-            <span className="text-lg font-bold tabular-nums">{formatFinanceMoney(view.availableNowRub)}</span>
+            <span className="pr-2 text-[16.8px] font-medium tabular-nums">{formatFinanceMoney(view.availableNowRub)}</span>
           </div>
         ) : spendView === 'split' ? (
           <div className="flex items-end justify-between gap-4">
@@ -1583,14 +1600,25 @@ function FeedVariant({
                 }
               : null;
           return (
-            <div className={`mt-4 border-t ${tone.border} pt-3`}>
+            <div
+              className={`${compact ? 'mt-2 pt-2' : 'mt-4 pt-3'} border-t ${
+                compact && tone.dark ? 'border-white/15' : tone.border
+              }`}
+            >
               <button
                 type="button"
                 onClick={() => setCalcOpen((open) => !open)}
                 aria-expanded={calcOpen}
-                className={`flex w-full items-center justify-between text-left text-xs ${tone.muted}`}
+                className={`flex w-full items-center justify-between text-left ${
+                  compact
+                    ? `text-[11.2px] leading-4 ${tone.dark ? 'text-white/[0.72]' : tone.muted}`
+                    : `text-xs ${tone.muted}`
+                }`}
               >
-                <span>{t('weekLimit')} {d.range}</span>
+                <span className="inline-flex items-center gap-1">
+                  {t('weekLimit')} {d.range}
+                  {compact ? <InfoCircleFill className={`h-3.5 w-3.5 shrink-0 ${tone.pillIcon}`} aria-hidden /> : null}
+                </span>
                 <span
                   className={`flex items-center gap-1.5 tabular-nums leading-none ${tone.calcStrong} ${
                     compact ? 'text-sm font-medium' : 'text-base font-semibold'
@@ -1598,7 +1626,7 @@ function FeedVariant({
                 >
                   {formatFinanceMoney(view.grossRub)}
                   <ChevronDown
-                    className={`h-4 w-4 ${tone.chevron} transition-transform ${calcOpen ? 'rotate-180' : ''}`}
+                    className={`h-4 w-4 ${compact ? tone.calcStrong : tone.chevron} transition-transform ${calcOpen ? 'rotate-180' : ''}`}
                   />
                 </span>
               </button>
@@ -1619,31 +1647,31 @@ function FeedVariant({
         {calcOpen ? <LimitCalculation view={view} tone={tone} /> : null}
       </div>
 
-      <div className={compact ? 'px-4 pb-3' : ''}>
+      <div className={compact ? 'py-2 pl-3 pr-2' : ''}>
 
       {spendBlock}
 
       {compact && accrualGroups.length > 0 ? (
         <div className={gap}>
-          <p className="mb-0 text-sm font-medium text-gray-500">{t('accrued')}</p>
+          <p className="mb-0 text-sm font-normal text-[#63616C]">{t('accrued')}</p>
           {accrualGroups.map((day) => (
-            <div key={day.index} className="mt-2 rounded-xl border border-dashed border-gray-200 px-2.5 py-2">
-              <div className="flex items-start gap-2.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                  <ArrowInIcon className="h-4 w-4" />
+            <div key={day.index} className="mt-2 rounded-xl border border-dashed border-[#DCDCE1] bg-white p-2">
+              <div className="flex items-start gap-2">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                  <ArrowInIcon className="h-3.5 w-3.5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2">
                     <div className="min-w-0 flex-1">
-                      <p className="mb-0 text-sm leading-tight text-gray-900">
+                      <p className="mb-0 text-sm leading-tight text-black">
                         {day.index === TUESDAY ? t('firstBalancePart') : t('secondBalancePart')}
                       </p>
-                      <p className="mb-0 mt-0.5 text-xs leading-tight text-gray-500">
-                        {DAY_NAMES()[day.index]}, {day.date} · {day.index === TUESDAY ? '75%' : '25%'}
+                      <p className="mb-0 mt-0.5 text-[11.2px] leading-4 text-[#63616C]">
+                        {DAY_NAMES_SHORT()[day.index]}, {day.date}, {day.index === TUESDAY ? '75%' : '25%'}
                       </p>
                     </div>
-                    <span className="text-sm font-semibold tabular-nums text-emerald-600">
-                      +{formatFinanceMoney(day.accrualRub)}
+                    <span className="inline-flex min-h-6 shrink-0 items-center whitespace-nowrap rounded-full bg-emerald-50 px-2 text-[11.2px] font-medium tabular-nums text-emerald-700">
+                      + {formatFinanceMoney(day.accrualRub)}
                     </span>
                   </div>
                   {accrualBreakdown(day, true)}
@@ -1672,29 +1700,29 @@ function FeedVariant({
         compact ? (
           <div className={gap}>
             {upcoming.length > 0 || showPendingCharge ? (
-              <p className="mb-0 text-sm font-medium text-gray-500">{t('expected')}</p>
+              <p className="mb-0 text-sm font-normal text-[#63616C]">{t('expected')}</p>
             ) : null}
             {upcoming.map((day) => (
               <div
                 key={day.index}
-                className="mt-2 rounded-xl border border-dashed border-gray-200 px-2.5 py-2"
+                className="mt-2 rounded-xl border border-dashed border-[#DCDCE1] bg-white p-2"
               >
-                <div className="flex items-start gap-2.5">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-50 text-gray-400">
-                    <ArrowInIcon className="h-4 w-4" />
+                <div className="flex items-start gap-2">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F0F0F2] text-[#63616C]">
+                    <ArrowInIcon className="h-3.5 w-3.5" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-2">
                       <div className="min-w-0 flex-1">
-                        <p className="mb-0 text-sm leading-tight text-gray-700">
+                        <p className="mb-0 text-sm leading-tight text-black">
                           {day.index === TUESDAY ? t('firstBalancePart') : t('secondBalancePart')}
                         </p>
-                        <p className="mb-0 mt-0.5 text-xs leading-tight text-gray-500">
-                          {DAY_NAMES()[day.index]}, {day.date} · {day.index === TUESDAY ? '75%' : '25%'}
+                        <p className="mb-0 mt-0.5 text-[11.2px] leading-4 text-[#63616C]">
+                          {DAY_NAMES_SHORT()[day.index]}, {day.date}, {day.index === TUESDAY ? '75%' : '25%'}
                         </p>
                       </div>
-                      <span className="text-sm font-semibold tabular-nums text-gray-400">
-                        +{formatFinanceMoney(day.accrualRub)}
+                      <span className="inline-flex min-h-6 shrink-0 items-center whitespace-nowrap rounded-full bg-[#F0F0F2] px-2 text-[11.2px] font-medium tabular-nums text-[#63616C]">
+                        + {formatFinanceMoney(day.accrualRub)}
                       </span>
                     </div>
                     {accrualBreakdown(day, true)}
@@ -1703,17 +1731,19 @@ function FeedVariant({
               </div>
             ))}
             {showPendingCharge ? (
-              <div className="mt-2 flex items-center gap-3 rounded-xl border border-dashed border-gray-200 px-3 py-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-50 text-gray-400">
-                  <ArrowOutIcon className="h-4 w-4" />
+              <div className="mt-2 flex items-center gap-2 rounded-xl border border-dashed border-[#DCDCE1] bg-white p-2">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F0F0F2] text-[#63616C]">
+                  <ArrowOutIcon className="h-3.5 w-3.5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="mb-0 text-sm leading-tight text-gray-700">{t('promoPayment')}</p>
-                  <p className="mb-0 mt-0.5 text-xs leading-tight text-gray-500">
-                    {DAY_NAMES()[6]}, {chargeDate} · {t('onSellerPortal')}
+                  <p className="mb-0 text-sm leading-tight text-black">{t('promoPayment')}</p>
+                  <p className="mb-0 mt-0.5 text-[11.2px] leading-4 text-[#63616C]">
+                    {DAY_NAMES()[6]}, {chargeDate}, {t('onSellerPortal')}
                   </p>
                 </div>
-                <span className="text-sm font-semibold tabular-nums text-gray-400">−{formatFinanceMoney(spentRub)}</span>
+                <span className="inline-flex min-h-6 shrink-0 items-center whitespace-nowrap rounded-full bg-[#F0F0F2] px-2 text-[11.2px] font-medium tabular-nums text-[#63616C]">
+                  − {formatFinanceMoney(spentRub)}
+                </span>
               </div>
             ) : null}
             {afterExpected}

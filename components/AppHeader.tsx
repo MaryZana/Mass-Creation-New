@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { PRODUCT_PROMOTION_CONCEPT_PATH } from '../constants/campaignListRoutes';
-import { Check, ChevronDown, MoreVertical, Plus, X } from './Icons';
+import { Check, ChevronDown, Plus, X } from './Icons';
 import {
   isNewSellerProfile,
   isSpecialContractorProfile,
@@ -125,7 +125,7 @@ function SupportHelpModal({
   );
 }
 
-type HeaderNavMenuId = 'product' | 'stats' | 'tasks' | 'more' | 'help' | 'profile';
+type HeaderNavMenuId = 'product' | 'stats' | 'tasks' | 'help' | 'profile';
 
 type ProductSpaceId = 'promotion' | 'media';
 
@@ -272,6 +272,11 @@ export function AppHeader({
   const helpNavActive = location.pathname === '/help' || location.pathname.startsWith('/help/');
   const productSpaceId = resolveProductSpace(location.pathname);
   const financeTo = financeHomePath(location.pathname);
+  const isFinancePage =
+    location.pathname === '/finance' ||
+    location.pathname.startsWith('/finance/') ||
+    location.pathname === '/media/finance' ||
+    location.pathname.startsWith('/media/finance/');
   const activeProductSpace =
     PRODUCT_SPACES.find((space) => space.id === productSpaceId) ?? PRODUCT_SPACES[0];
   const isNewSeller = isNewSellerProfile(profileId);
@@ -419,13 +424,6 @@ export function AppHeader({
                 >
                   Мои бонусы
                 </NavLink>
-                <NavLink
-                  to="/finance"
-                  onClick={onNavigate}
-                  className={({ isActive }) => navItemClass(isActive)}
-                >
-                  Финансы
-                </NavLink>
               </>
             ) : (
               <>
@@ -494,13 +492,6 @@ export function AppHeader({
                     </ul>
                   </div>
                 </div>
-                <NavLink
-                  to={financeTo}
-                  onClick={onNavigate}
-                  className={({ isActive }) => navItemClass(isActive)}
-                >
-                  Финансы
-                </NavLink>
                 <div
                   className="relative"
                   onMouseEnter={() => openNavMenuNow('tasks')}
@@ -670,80 +661,46 @@ export function AppHeader({
             <a href="#" className="rounded-lg px-3 py-2 transition-opacity hover:opacity-80">
               Новости
             </a>
-
-            <div
-              className="relative"
-              onMouseEnter={() => openNavMenuNow('more')}
-              onMouseLeave={() => scheduleCloseNavMenu('more')}
-            >
-              <button
-                type="button"
-                className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${
-                  location.pathname === '/audience-metrics' || openNavMenu === 'more'
-                    ? 'bg-gray-100 text-black'
-                    : 'text-gray-600 hover:bg-gray-50 hover:text-black'
-                }`}
-                aria-haspopup="menu"
-                aria-expanded={openNavMenu === 'more'}
-                aria-label="Ещё"
-              >
-                <MoreVertical className="h-5 w-5 rotate-90" aria-hidden />
-              </button>
-
-              <div className={headerMenuPanelClass(openNavMenu === 'more')}>
-                <ul
-                  className="min-w-[180px] overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-lg"
-                  role="menu"
-                  aria-label="Дополнительные разделы"
-                >
-                  <li role="none">
-                    <NavLink
-                      to="/audience-metrics"
-                      role="menuitem"
-                      onClick={onNavigate}
-                      className={`flex items-center justify-between gap-3 px-3 py-2.5 text-sm transition-colors hover:bg-gray-50 ${
-                        location.pathname === '/audience-metrics'
-                          ? 'bg-violet-50/80 font-medium text-gray-900'
-                          : 'text-gray-800'
-                      }`}
-                    >
-                      <span>Аудитория</span>
-                      {location.pathname === '/audience-metrics' && (
-                        <Check className="h-4 w-4 shrink-0 text-[#9a41fe]" aria-hidden />
-                      )}
-                    </NavLink>
-                  </li>
-                </ul>
-              </div>
-            </div>
           </nav>
           ) : null}
         </div>
 
-        <div className="flex items-center gap-3 text-sm font-medium text-black">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center gap-4 text-sm font-medium text-black">
+          <div className="flex h-9 items-center gap-1">
             {!isResearchAccess ? (
-              <NavLink
-                to={financeTo}
-                end
-                onClick={onNavigate}
-                className="group relative inline-flex min-h-9 min-w-[6.5rem] items-center justify-center rounded-lg px-2 py-1 transition-colors hover:bg-gray-50"
-                aria-label="Перейти в финансы"
-              >
-                <span className="flex flex-col items-start leading-none transition-opacity group-hover:pointer-events-none group-hover:opacity-0">
-                  <span className="text-sm font-semibold tabular-nums tracking-tight text-gray-900">
-                    {formatBonusAmount(elsBalanceRub)} ₽
-                  </span>
-                  <span className="text-xs font-medium tabular-nums text-gray-500">
-                    {formatBonusAmount(promoBonusTotal)} B
-                  </span>
-                </span>
-                <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm font-medium text-gray-900 opacity-0 transition-opacity group-hover:opacity-100">
+              isFinancePage ? (
+                <NavLink
+                  to={financeTo}
+                  end
+                  onClick={onNavigate}
+                  aria-current="page"
+                  className="inline-flex min-h-9 items-center justify-center rounded-[26px] bg-[rgba(145,145,160,0.16)] px-4 text-sm font-medium tracking-[0.3px] text-gray-900 transition-colors hover:bg-[rgba(145,145,160,0.22)]"
+                >
                   Финансы
-                </span>
-              </NavLink>
+                </NavLink>
+              ) : (
+                <NavLink
+                  to={financeTo}
+                  end
+                  onClick={onNavigate}
+                  className="group relative inline-flex min-h-9 min-w-[7.25rem] items-center justify-center rounded-[26px] px-2 py-1 transition-colors hover:bg-[rgba(145,145,160,0.16)]"
+                  aria-label="Перейти в финансы"
+                >
+                  <span className="flex flex-col items-start leading-none transition-opacity group-hover:pointer-events-none group-hover:opacity-0">
+                    <span className="text-sm font-semibold tabular-nums tracking-tight text-gray-900">
+                      {formatBonusAmount(elsBalanceRub)} ₽
+                    </span>
+                    <span className="text-xs font-medium tabular-nums text-gray-500">
+                      {formatBonusAmount(promoBonusTotal)} B
+                    </span>
+                  </span>
+                  <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-[26px] text-sm font-medium tracking-[0.3px] text-gray-900 opacity-0 transition-opacity group-hover:opacity-100">
+                    Финансы
+                  </span>
+                </NavLink>
+              )
             ) : (
-              <div className="min-w-0 leading-none">
+              <div className="min-w-0 px-2 leading-none">
                 <p className="m-0 text-sm font-semibold tabular-nums tracking-tight text-gray-900">
                   {formatBonusAmount(elsBalanceRub)} ₽
                 </p>
@@ -756,7 +713,7 @@ export function AppHeader({
               <button
                 type="button"
                 onClick={() => openFinanceTopUp()}
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F2F2F7] text-gray-900 transition-colors hover:bg-[#E8E8ED]"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[26px] bg-[#F0F0F2] text-gray-900 transition-colors hover:bg-[#E8E8EC]"
                 aria-label="Пополнить счёт"
               >
                 <Plus className="h-4 w-4" aria-hidden />
