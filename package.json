@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev:cursor": "CURSOR_PREVIEW=1 vite",
-    "build": "vite build",
+    "build": "vite build && cp dist/index.html dist/404.html",
     "preview": "vite preview"
   },
   "dependencies": {
